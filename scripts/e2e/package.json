@@ -1,0 +1,8 @@
+{
+  "name": "boundpack-e2e",
+  "private": true,
+  "description": "End-to-end test: a real Paper server and a mineflayer bot that uses the backpack",
+  "dependencies": {
+    "mineflayer": "4.39.0"
+  }
+}

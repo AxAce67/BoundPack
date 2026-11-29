@@ -1,0 +1,36 @@
+# BoundPack configuration
+# Text supports MiniMessage (<green>, <bold>, ...) and legacy & colour codes.
+# Changes take effect after /bp reload.
+
+config-version: 1
+
+# Message language: auto (each player's game language), en, ja
+language: auto
+
+backpack:
+  title: "<dark_gray>Backpack"
+  # Size in rows (1-6). Players with boundpack.rows.<n> get <n> rows instead (the largest wins).
+  # Items in rows a player no longer has are kept, not lost.
+  rows: 3
+  # Let players open their backpack with /bp. With false, only the backpack item opens it.
+  open-command: true
+  # Items that cannot be put into a backpack. Backpack items themselves never can.
+  blocked-items: []
+  allow-shulker-boxes: true
+  # What happens to the contents when the player dies: keep, or drop them with the other items.
+  # With keepInventory nothing is dropped.
+  on-death: keep
+  sounds: true
+
+# The item that opens the backpack. The contents belong to the player, not to the item,
+# so losing or copying the item never loses or copies the contents.
+item:
+  enabled: true
+  material: CHEST
+  name: "<gold>Backpack <gray>(Right click)"
+  lore:
+    - "<gray>Your personal storage"
+  # Give the item to players who do not have it when they join.
+  give-on-join: false
+  # The item cannot be dropped, put into containers or item frames, and is not lost on death.
+  locked: true

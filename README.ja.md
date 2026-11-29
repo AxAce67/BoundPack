@@ -1,0 +1,84 @@
+<div align="center">
+
+# BoundPack
+
+プレイヤーのデータと一緒に保存される、Minecraft サーバー（Paper / Purpur）用のバックパック
+
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/BoundPack/ci.yml?branch=main&label=build)](https://github.com/AxAce67/BoundPack/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/BoundPack)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+
+[English](README.md) | **日本語**
+
+</div>
+
+プレイヤーごとに、チェストのようなバックパックを持てるプラグインです。`/bp` かバックパックのアイテムで開き、
+チェストと同じようにアイテムを出し入れできます。
+
+- 大きさは 1〜6 行。権限ごとに変えられます
+- 中身は**プレイヤーのデータの中に、インベントリと一緒に**保存されます。サーバーが落ちても両方が一緒に
+  戻るため、アイテムが増殖しません。データベースの準備も不要です
+- プレイヤーのデータをサーバー間で同期するプラグインを使うと、バックパックも一緒に運ばれます
+- バックパックのアイテムは、落とせない・しまえない・死んでもなくなりません。中身はプレイヤーに
+  結びついているので、アイテムを複製しても意味がありません
+- 指定したアイテム（とシュルカーボックス）を入れられないようにできます
+- 死んだときは、中身を残すか、他のアイテムと一緒に落とすかを選べます。他のプラグイン（墓プラグインなど）は
+  `BackpackDeathDropEvent` で中身を受け取れます
+- メッセージは日本語と英語。プレイヤーのゲームの言語に合わせて自動で切り替え
+
+## 動作環境
+
+- Paper 1.20.6〜26.x（Purpur などのフォークも可）。Spigot と Folia には対応していません。
+- Java 21 以降
+
+## コマンド
+
+| コマンド | 権限 | |
+|---|---|---|
+| `/bp` | `boundpack.use` | バックパックを開く |
+| `/bp give [プレイヤー]` | `boundpack.admin` | バックパックのアイテムを渡す |
+| `/bp open <プレイヤー>` | `boundpack.admin` | オンラインのプレイヤーのバックパックを開く |
+| `/bp reload` | `boundpack.admin` | 設定とメッセージを再読み込み |
+
+`boundpack.use` は全員、`boundpack.admin` は OP に付きます。`boundpack.rows.1`〜`boundpack.rows.6` が
+あると、`backpack.rows` の代わりにその行数になります（大きいほうが優先。標準では誰にも付きません）。
+行数が減っても、その行のアイテムは消えずに残り、行数が戻ると再び使えます。
+
+## 設定
+
+設定項目は [config.yml](src/main/resources/config.yml) を参照してください。
+
+| 項目 | 内容 |
+|---|---|
+| `backpack.rows` | 行数（1〜6） |
+| `backpack.open-command` | `false` にすると、アイテムからしか開けない |
+| `backpack.blocked-items` | 入れられないアイテム（例: `[ENDER_CHEST]`） |
+| `backpack.allow-shulker-boxes` | シュルカーボックスを入れてよいか |
+| `backpack.on-death` | `keep`（残す）か `drop`（落とす）。keepInventory のときは落としません |
+| `item.locked` | アイテムを落とせない・しまえない・死んでもなくならないようにする |
+| `item.give-on-join` | 参加したとき、アイテムを持っていなければ渡す |
+
+メッセージを変えたいときは、`plugins/BoundPack/lang/messages_ja.properties` を作り、変えたいキーだけを書いて
+ください。キーの一覧は [messages_ja.properties](src/main/resources/lang/messages_ja.properties) にあります。
+
+## 増殖を防ぐしくみ
+
+- 1つのバックパックにつき、画面は1つだけです。持ち主と管理者が同時に開いても同じ画面を共有するので、
+  同じアイテムを2回取り出すことはできません。
+- 変更は、次の tick の最初（サーバーの自動保存より前）と、閉じたとき・抜けたとき・死んだとき・停止したときに、
+  プレイヤーのデータに書き込みます。
+- 保存された中身を読めないとき（古いバージョンに戻したときなど）は、バックパックを開かず、何も上書きしません。
+
+CI では、実際のサーバーとボットを使って、保存、入れられないアイテム、サーバーを強制終了したときに増殖しないこと、
+2人で同時に開いたとき、死んだときの動作を毎回テストしています。
+
+## ビルド
+
+```bash
+./gradlew build                         # build/libs に jar を作成し、単体テストを実行
+./gradlew runServer                     # テスト用サーバー
+scripts/e2e-test.sh 1.20.6 1.21.11      # 実サーバーとボットでテスト（Node.js が必要）
+```
+
+## ライセンス
+
+[MIT](LICENSE)

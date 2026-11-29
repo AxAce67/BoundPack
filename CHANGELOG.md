@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here. Versions follow
+[Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+## 0.1.0
+
+First version.
+
+- Backpack per player, opened with `/bp` or the backpack item; 1–6 rows per permission
+- Contents stored in the player's data, saved together with the inventory
+- Locked backpack item; blocked items and shulker boxes
+- Keep or drop the contents on death; `BackpackDeathDropEvent` for other plugins
+- Admin commands: give, open another player's backpack, reload
+- English and Japanese
+- Unit tests and a bot test on real servers in CI

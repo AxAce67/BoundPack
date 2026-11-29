@@ -1,0 +1,91 @@
+package sh.aki.boundpack;
+
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+import sh.aki.boundpack.command.BpCommand;
+import sh.aki.boundpack.config.PluginConfig;
+import sh.aki.boundpack.i18n.Messages;
+import sh.aki.boundpack.item.Openers;
+import sh.aki.boundpack.pack.PackStore;
+import sh.aki.boundpack.pack.Packs;
+
+import java.io.IOException;
+import java.util.Objects;
+
+public final class BoundPackPlugin extends JavaPlugin {
+
+    private volatile PluginConfig settings;
+    private volatile Messages messages;
+    private Packs packs;
+    private Openers openers;
+
+    @Override
+    public void onEnable() {
+        if (!load()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        packs = new Packs(this, new PackStore(new NamespacedKey(this, "contents")));
+        openers = new Openers(this);
+        getServer().getPluginManager().registerEvents(packs, this);
+        getServer().getPluginManager().registerEvents(openers, this);
+
+        BpCommand command = new BpCommand(this);
+        PluginCommand bp = Objects.requireNonNull(getCommand("bp"));
+        bp.setExecutor(command);
+        bp.setTabCompleter(command);
+    }
+
+    @Override
+    public void onDisable() {
+        // Plugins are disabled before players are saved on shutdown, so this still reaches the player data.
+        if (packs != null) {
+            packs.closeAll();
+        }
+    }
+
+    /** Reloads config and messages. On failure the previous state is kept. */
+    public boolean load() {
+        try {
+            saveDefaultConfig();
+            reloadConfig();
+            PluginConfig parsed = PluginConfig.parse(getConfig(), BoundPackPlugin::isItem);
+            Messages loaded = Messages.load(parsed.language(), getDataFolder().toPath().resolve("lang"));
+            parsed.warnings().forEach(w -> getLogger().warning("config.yml: " + w));
+            settings = parsed;
+            messages = loaded;
+            return true;
+        } catch (IOException | RuntimeException e) {
+            getLogger().severe("Could not load the configuration: " + e);
+            return settings != null;
+        }
+    }
+
+    public void reload() {
+        packs.closeAll();
+        load();
+    }
+
+    public static boolean isItem(String name) {
+        Material m = Material.matchMaterial(name);
+        return m != null && m.isItem() && !m.isAir();
+    }
+
+    public PluginConfig settings() {
+        return settings;
+    }
+
+    public Messages messages() {
+        return messages;
+    }
+
+    public Packs packs() {
+        return packs;
+    }
+
+    public Openers openers() {
+        return openers;
+    }
+}

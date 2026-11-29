@@ -1,0 +1,94 @@
+<div align="center">
+
+# BoundPack
+
+A personal backpack for Minecraft servers (Paper / Purpur), stored with each player's own data
+
+[![build](https://img.shields.io/github/actions/workflow/status/AxAce67/BoundPack/ci.yml?branch=main&label=build)](https://github.com/AxAce67/BoundPack/actions/workflows/ci.yml) [![license](https://img.shields.io/github/license/AxAce67/BoundPack)](LICENSE)<br>
+![Minecraft](https://img.shields.io/badge/Minecraft-1.20.6%E2%80%9326.3-62B47A) ![server](https://img.shields.io/badge/server-Paper%20%7C%20Purpur-1E88E5) ![Java](https://img.shields.io/badge/Java-21%2B-E76F00)
+
+**English** | [日本語](README.ja.md)
+
+</div>
+
+Every player gets a chest-like backpack. Open it with `/bp` or with the backpack item, and move items in
+and out like a chest.
+
+- Size from 1 to 6 rows, per permission
+- The contents are saved **in the player's own data**, together with the inventory. A crash rolls both back
+  together, so items cannot be duplicated between them, and there is no database to set up.
+- Inventory sync plugins that copy player data between servers carry the backpack along
+- The backpack item cannot be dropped or stored and is kept on death; copies of it are worthless,
+  because the contents belong to the player
+- Items you choose (and optionally shulker boxes) can be kept out
+- On death: keep the contents, or drop them with the other items. Other plugins can take them via
+  `BackpackDeathDropEvent` (for example a graves plugin)
+- English and Japanese, per player
+
+## Requirements
+
+- Paper 1.20.6 – 26.x, or a fork such as Purpur. Spigot and Folia are not supported.
+- Java 21 or newer
+
+## Commands
+
+| Command | Permission | |
+|---|---|---|
+| `/bp` | `boundpack.use` | Open your backpack |
+| `/bp give [player]` | `boundpack.admin` | Give the backpack item |
+| `/bp open <player>` | `boundpack.admin` | Open an online player's backpack |
+| `/bp reload` | `boundpack.admin` | Reload config and messages |
+
+`boundpack.use` is granted to everyone, `boundpack.admin` to operators. `boundpack.rows.1` …
+`boundpack.rows.6` give that many rows instead of `backpack.rows` (the largest wins; nobody has them by
+default). When a player loses rows, the items in them are kept and come back with the rows.
+
+## Configuration
+
+```yaml
+language: auto              # auto (each player's game language), en, ja
+
+backpack:
+  title: "<dark_gray>Backpack"
+  rows: 3                   # 1-6
+  open-command: true        # false: only the backpack item opens it
+  blocked-items: []         # e.g. [ENDER_CHEST]
+  allow-shulker-boxes: true
+  on-death: keep            # keep, or drop (nothing drops with keepInventory)
+  sounds: true
+
+item:
+  enabled: true
+  material: CHEST
+  name: "<gold>Backpack <gray>(Right click)"
+  lore: ["<gray>Your personal storage"]
+  give-on-join: false
+  locked: true              # cannot be dropped, stored or lost on death
+```
+
+To change messages, create `plugins/BoundPack/lang/messages_en.properties` (or `messages_ja`) with only
+the keys you want to change. The keys are in [messages.properties](src/main/resources/lang/messages.properties).
+
+## How it stays safe
+
+- One live inventory per backpack: the owner and an admin looking at it at the same time share it, so an
+  item can only be taken once.
+- Changes are written to the player data at the start of the next tick, before the server's next autosave,
+  and on close, quit, death and shutdown.
+- If stored items cannot be read (for example after a downgrade), the backpack is not opened and nothing is
+  overwritten.
+
+These are tested with a bot on real servers in CI: saving, blocked items, no duplication after killing the
+server, two viewers and death drops.
+
+## Building
+
+```bash
+./gradlew build                         # jar in build/libs, runs the unit tests
+./gradlew runServer                     # test server
+scripts/e2e-test.sh 1.20.6 1.21.11      # bot test on real servers (needs Node.js)
+```
+
+## License
+
+[MIT](LICENSE)

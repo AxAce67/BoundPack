@@ -1,0 +1,41 @@
+name: BoundPack
+version: '${version}'
+main: sh.aki.boundpack.BoundPackPlugin
+api-version: '1.20.6'
+description: A personal backpack stored with the player's own data.
+authors: [AxAce67]
+website: https://github.com/AxAce67/BoundPack
+
+commands:
+  bp:
+    description: Open your backpack
+    usage: /bp [give|open|reload]
+    aliases: [backpack, boundpack]
+
+permissions:
+  boundpack.use:
+    description: Open your own backpack.
+    default: true
+  boundpack.rows.1:
+    description: Backpack with 1 row instead of backpack.rows.
+    default: false
+  boundpack.rows.2:
+    description: Backpack with 2 rows instead of backpack.rows.
+    default: false
+  boundpack.rows.3:
+    description: Backpack with 3 rows instead of backpack.rows.
+    default: false
+  boundpack.rows.4:
+    description: Backpack with 4 rows instead of backpack.rows.
+    default: false
+  boundpack.rows.5:
+    description: Backpack with 5 rows instead of backpack.rows.
+    default: false
+  boundpack.rows.6:
+    description: Backpack with 6 rows instead of backpack.rows.
+    default: false
+  boundpack.admin:
+    description: Give backpack items, open other players' backpacks, reload.
+    default: op
+    children:
+      boundpack.use: true
