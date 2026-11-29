@@ -5,6 +5,8 @@ api-version: '1.20.6'
 description: A personal backpack stored with the player's own data.
 authors: [AxAce67]
 website: https://github.com/AxAce67/BoundPack
+# Saves the backpack on quit before inventory sync plugins take their snapshot (same event priority).
+loadbefore: [HuskSync]
 
 commands:
   bp:

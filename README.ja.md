@@ -30,6 +30,20 @@
 - Paper 1.20.6〜26.x（Purpur などのフォークも可）。Spigot と Folia には対応していません。
 - Java 21 以降
 
+## 複数のサーバーで使う（HuskSync）
+
+バックパックの中身はプレイヤーのデータの一部なので、[HuskSync](https://william278.net/project/husksync) を使えば、
+追加の設定なしでサーバー間を一緒に移動します。HuskSync の `synchronization.features` で `persistent_data` が
+有効になっている必要があります（標準で有効です）。BoundPack は HuskSync より先に読み込まれ、プレイヤーが抜けるとき、
+HuskSync がデータを記録する前に保存を済ませます。
+
+HuskSync 4.1.0 とサーバー2台で、次のことを確認しています。
+- 中身がプレイヤーと一緒に移動する
+- 変更した直後に抜けても、消えたり増えたりしない
+- サーバーを強制終了しても、インベントリとバックパックが一緒に戻る（増殖しない）
+
+`scripts/husksync-test.sh` で同じテストを実行できます（Docker と、お使いの HuskSync の jar が必要です）。
+
 ## コマンド
 
 | コマンド | 権限 | |
@@ -77,6 +91,7 @@ CI では、実際のサーバーとボットを使って、保存、入れら�
 ./gradlew build                         # build/libs に jar を作成し、単体テストを実行
 ./gradlew runServer                     # テスト用サーバー
 scripts/e2e-test.sh 1.20.6 1.21.11      # 実サーバーとボットでテスト（Node.js が必要）
+HUSKSYNC_JAR=... scripts/husksync-test.sh 1.21.11   # HuskSync とサーバー2台でテスト（Docker が必要）
 ```
 
 ## ライセンス

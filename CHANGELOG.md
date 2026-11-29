@@ -13,6 +13,8 @@ First version.
 - Contents stored in the player's data, saved together with the inventory
 - Locked backpack item; blocked items and shulker boxes
 - Keep or drop the contents on death; `BackpackDeathDropEvent` for other plugins
+- Works with HuskSync across servers (tested with 4.1.0); loads before HuskSync so the backpack is saved
+  before HuskSync takes its snapshot on quit
 - Admin commands: give, open another player's backpack, reload
 - English and Japanese
 - Unit tests and a bot test on real servers in CI

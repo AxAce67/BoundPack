@@ -30,6 +30,17 @@ and out like a chest.
 - Paper 1.20.6 – 26.x, or a fork such as Purpur. Spigot and Folia are not supported.
 - Java 21 or newer
 
+## Several servers (HuskSync)
+
+The backpack is part of the player data, so [HuskSync](https://william278.net/project/husksync) carries it
+between servers with no extra setup, as long as `persistent_data` is enabled in HuskSync's
+`synchronization.features` (it is by default). BoundPack loads before HuskSync and saves on quit before
+HuskSync takes its snapshot.
+
+Tested with HuskSync 4.1.0 on two servers: the contents follow the player, nothing is lost or duplicated when
+leaving right after a change, and killing a server rolls the inventory and the backpack back together.
+Run it yourself with `scripts/husksync-test.sh` (needs Docker and your HuskSync jar).
+
 ## Commands
 
 | Command | Permission | |
@@ -87,6 +98,7 @@ server, two viewers and death drops.
 ./gradlew build                         # jar in build/libs, runs the unit tests
 ./gradlew runServer                     # test server
 scripts/e2e-test.sh 1.20.6 1.21.11      # bot test on real servers (needs Node.js)
+HUSKSYNC_JAR=... scripts/husksync-test.sh 1.21.11   # two servers with HuskSync (needs Docker)
 ```
 
 ## License
