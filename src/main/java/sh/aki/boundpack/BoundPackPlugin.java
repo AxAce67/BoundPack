@@ -8,6 +8,7 @@ import sh.aki.boundpack.command.BpCommand;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
 import sh.aki.boundpack.item.Openers;
+import sh.aki.boundpack.pack.AutoPickup;
 import sh.aki.boundpack.pack.PackStore;
 import sh.aki.boundpack.pack.Packs;
 
@@ -20,6 +21,7 @@ public final class BoundPackPlugin extends JavaPlugin {
     private volatile Messages messages;
     private Packs packs;
     private Openers openers;
+    private AutoPickup autoPickup;
 
     @Override
     public void onEnable() {
@@ -29,8 +31,11 @@ public final class BoundPackPlugin extends JavaPlugin {
         }
         packs = new Packs(this, new PackStore(new NamespacedKey(this, "contents")));
         openers = new Openers(this);
+        autoPickup = new AutoPickup(this);
+        openers.reload();
         getServer().getPluginManager().registerEvents(packs, this);
         getServer().getPluginManager().registerEvents(openers, this);
+        getServer().getPluginManager().registerEvents(autoPickup, this);
 
         BpCommand command = new BpCommand(this);
         PluginCommand bp = Objects.requireNonNull(getCommand("bp"));
@@ -43,6 +48,9 @@ public final class BoundPackPlugin extends JavaPlugin {
         // Plugins are disabled before players are saved on shutdown, so this still reaches the player data.
         if (packs != null) {
             packs.closeAll();
+        }
+        if (openers != null) {
+            openers.unregisterRecipe();
         }
     }
 
@@ -66,6 +74,7 @@ public final class BoundPackPlugin extends JavaPlugin {
     public void reload() {
         packs.closeAll();
         load();
+        openers.reload();
     }
 
     public static boolean isItem(String name) {
@@ -87,5 +96,9 @@ public final class BoundPackPlugin extends JavaPlugin {
 
     public Openers openers() {
         return openers;
+    }
+
+    public AutoPickup autoPickup() {
+        return autoPickup;
     }
 }

@@ -26,7 +26,9 @@ backpack:
 # so losing or copying the item never loses or copies the contents.
 item:
   enabled: true
-  material: CHEST
+  # BUNDLE needs 1.21.2 or newer; older servers use a CHEST instead.
+  # Coloured bundles work too, e.g. BROWN_BUNDLE. A bundle used as a backpack never stores items itself.
+  material: BUNDLE
   name: "<gold>Backpack <gray>(Right click)"
   lore:
     - "<gray>Your personal storage"
@@ -34,3 +36,23 @@ item:
   give-on-join: false
   # The item cannot be dropped, put into containers or item frames, and is not lost on death.
   locked: true
+
+# A crafting recipe for the backpack item. Extra copies are harmless: the item only opens
+# the crafter's own backpack.
+recipe:
+  enabled: true
+  shape:
+    - "LSL"
+    - "LCL"
+    - "LLL"
+  ingredients:
+    L: LEATHER
+    S: STRING
+    C: CHEST
+
+# Items that do not fit into a full inventory go into the backpack.
+# Each player switches it on or off with /bp pickup.
+auto-pickup:
+  allowed: true
+  # Whether it is on for players who have not chosen yet.
+  default: false

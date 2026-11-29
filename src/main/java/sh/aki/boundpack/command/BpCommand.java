@@ -26,13 +26,14 @@ public final class BpCommand implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         Messages m = plugin.messages();
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (!sub.isEmpty() && !sub.equals("help") && !sender.hasPermission(ADMIN)) {
+        if (!List.of("", "help", "pickup").contains(sub) && !sender.hasPermission(ADMIN)) {
             m.send(sender, "error.no-permission");
             return true;
         }
         switch (sub) {
             case "" -> openOwn(sender);
             case "help" -> help(sender);
+            case "pickup" -> pickup(sender, args);
             case "give" -> give(sender, args);
             case "open" -> openOther(sender, args);
             case "reload" -> {
@@ -62,6 +63,25 @@ public final class BpCommand implements TabExecutor {
         } else {
             plugin.packs().open(player, player);
         }
+    }
+
+    private void pickup(CommandSender sender, String[] args) {
+        Messages m = plugin.messages();
+        if (!(sender instanceof Player player)) {
+            m.send(sender, "error.player-only");
+            return;
+        }
+        if (!player.hasPermission(USE)) {
+            m.send(player, "error.no-permission");
+            return;
+        }
+        if (!plugin.settings().autoPickup().allowed()) {
+            m.send(player, "pickup.disabled");
+            return;
+        }
+        boolean on = args.length >= 2 ? args[1].equalsIgnoreCase("on") : !plugin.autoPickup().isOn(player);
+        plugin.autoPickup().set(player, on);
+        m.send(player, on ? "pickup.on" : "pickup.off");
     }
 
     private void give(CommandSender sender, String[] args) {
@@ -110,6 +130,9 @@ public final class BpCommand implements TabExecutor {
         Messages m = plugin.messages();
         m.send(sender, "help.header", plugin.getPluginMeta().getVersion());
         m.send(sender, "help.open");
+        if (plugin.settings().autoPickup().allowed()) {
+            m.send(sender, "help.pickup");
+        }
         if (sender.hasPermission(ADMIN)) {
             List.of("give", "open-other", "reload").forEach(k -> m.send(sender, "help." + k));
         }
@@ -117,13 +140,17 @@ public final class BpCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission(ADMIN)) {
-            return List.of();
-        }
         List<String> options = new ArrayList<>();
+        boolean admin = sender.hasPermission(ADMIN);
         if (args.length == 1) {
-            options.addAll(List.of("give", "open", "reload", "help"));
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("open"))) {
+            options.addAll(List.of("pickup", "help"));
+            if (admin) {
+                options.addAll(List.of("give", "open", "reload"));
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("pickup")) {
+            options.addAll(List.of("on", "off"));
+        } else if (admin && args.length == 2
+                && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("open"))) {
             plugin.getServer().getOnlinePlayers().forEach(p -> options.add(p.getName()));
         }
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);

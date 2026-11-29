@@ -11,8 +11,8 @@ A personal backpack for Minecraft servers (Paper / Purpur), stored with each pla
 
 </div>
 
-Every player gets a chest-like backpack. Open it with `/bp` or with the backpack item, and move items in
-and out like a chest.
+Every player gets a chest-like backpack. Open it with `/bp` or with the backpack item (a bundle), and move
+items in and out like a chest.
 
 - Size from 1 to 6 rows, per permission
 - The contents are saved **in the player's own data**, together with the inventory. A crash rolls both back
@@ -20,6 +20,9 @@ and out like a chest.
 - Inventory sync plugins that copy player data between servers carry the backpack along
 - The backpack item cannot be dropped or stored and is kept on death; copies of it are worthless,
   because the contents belong to the player
+- The item is a bundle on 1.21.2 and newer (a chest before), and can be crafted:
+  leather all around, string on top, a chest in the middle. The bundle never stores items itself.
+- Optional auto-pickup: items that do not fit into a full inventory go into the backpack (`/bp pickup`)
 - Items you choose (and optionally shulker boxes) can be kept out
 - On death: keep the contents, or drop them with the other items. Other plugins can take them via
   `BackpackDeathDropEvent` (for example a graves plugin)
@@ -46,6 +49,7 @@ Run it yourself with `scripts/husksync-test.sh` (needs Docker and your HuskSync 
 | Command | Permission | |
 |---|---|---|
 | `/bp` | `boundpack.use` | Open your backpack |
+| `/bp pickup [on\|off]` | `boundpack.use` | Auto-pickup into the backpack (off by default) |
 | `/bp give [player]` | `boundpack.admin` | Give the backpack item |
 | `/bp open <player>` | `boundpack.admin` | Open an online player's backpack |
 | `/bp reload` | `boundpack.admin` | Reload config and messages |
@@ -70,11 +74,20 @@ backpack:
 
 item:
   enabled: true
-  material: CHEST
+  material: BUNDLE          # any item; bundles need 1.21.2+ (CHEST before)
   name: "<gold>Backpack <gray>(Right click)"
   lore: ["<gray>Your personal storage"]
   give-on-join: false
   locked: true              # cannot be dropped, stored or lost on death
+
+recipe:
+  enabled: true
+  shape: ["LSL", "LCL", "LLL"]
+  ingredients: {L: LEATHER, S: STRING, C: CHEST}
+
+auto-pickup:
+  allowed: true
+  default: false            # players turn it on with /bp pickup
 ```
 
 To change messages, create `plugins/BoundPack/lang/messages_en.properties` (or `messages_ja`) with only

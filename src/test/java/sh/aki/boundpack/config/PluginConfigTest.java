@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PluginConfigTest {
 
     private static final Predicate<String> ITEMS = Set.of("CHEST", "DIAMOND", "ENDER_CHEST", "SHULKER_BOX",
-            "RED_SHULKER_BOX")::contains;
+            "RED_SHULKER_BOX", "BUNDLE", "LEATHER", "STRING")::contains;
 
     private static YamlConfiguration yaml(String s) throws Exception {
         YamlConfiguration c = new YamlConfiguration();
@@ -34,7 +34,12 @@ class PluginConfigTest {
             assertEquals(3, c.backpack().rows());
             assertEquals(PluginConfig.DeathAction.KEEP, c.backpack().onDeath());
             assertTrue(c.item().locked());
-            assertEquals("CHEST", c.item().material());
+            assertEquals("BUNDLE", c.item().material());
+            assertTrue(c.recipe().enabled());
+            assertEquals(List.of("LSL", "LCL", "LLL"), c.recipe().shape());
+            assertEquals("LEATHER", c.recipe().ingredients().get('L'));
+            assertTrue(c.autoPickup().allowed());
+            assertFalse(c.autoPickup().defaultOn());
         }
     }
 
@@ -63,5 +68,22 @@ class PluginConfigTest {
         assertEquals(PluginConfig.DeathAction.KEEP, c.backpack().onDeath());
         assertEquals("CHEST", c.item().material());
         assertEquals(3, c.warnings().size());
+    }
+
+    @Test
+    void badRecipesAreDisabled() throws Exception {
+        for (String recipe : new String[]{
+                "recipe: {shape: [\"AB\", \"A\"], ingredients: {A: CHEST, B: STRING}}",
+                "recipe: {shape: [\"AX\"], ingredients: {A: CHEST}}",
+                "recipe: {shape: [\"A\"], ingredients: {A: NOPE}}",
+                "recipe: {shape: [\"AAAA\"], ingredients: {A: CHEST}}",
+        }) {
+            PluginConfig c = PluginConfig.parse(yaml(recipe), ITEMS);
+            assertFalse(c.recipe().enabled(), recipe);
+            assertEquals(1, c.warnings().size(), recipe);
+        }
+        PluginConfig off = PluginConfig.parse(yaml("recipe: {enabled: false}"), ITEMS);
+        assertFalse(off.recipe().enabled());
+        assertTrue(off.warnings().isEmpty());
     }
 }

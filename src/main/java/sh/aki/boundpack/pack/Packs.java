@@ -126,6 +126,35 @@ public final class Packs implements Listener {
         }
     }
 
+    /**
+     * Puts an item into the visible part of a player's backpack, for example a picked up item.
+     * Returns what did not fit (blocked items never fit). Null when everything fit.
+     */
+    public ItemStack add(Player owner, ItemStack item) {
+        if (blocked(item)) {
+            return item;
+        }
+        Session s = sessions.get(owner.getUniqueId());
+        if (s != null) {
+            ItemStack rest = s.inventory.addItem(item).values().stream().findFirst().orElse(null);
+            markDirty(s);
+            return rest;
+        }
+        ItemStack[] all;
+        try {
+            all = store.load(owner);
+        } catch (IllegalStateException e) {
+            return item;
+        }
+        Inventory scratch = Bukkit.createInventory(null, rowsFor(owner) * 9);
+        scratch.setContents(Arrays.copyOf(all, scratch.getSize()));
+        ItemStack rest = scratch.addItem(item).values().stream().findFirst().orElse(null);
+        ItemStack[] visible = scratch.getContents();
+        System.arraycopy(visible, 0, all, 0, visible.length);
+        store.save(owner, all);
+        return rest;
+    }
+
     public void closeAll() {
         List.copyOf(sessions.values()).forEach(this::saveAndClose);
     }

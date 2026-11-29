@@ -1,5 +1,6 @@
 package sh.aki.boundpack.item;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -20,6 +21,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.persistence.PersistentDataType;
 import sh.aki.boundpack.BoundPackPlugin;
 import sh.aki.boundpack.config.PluginConfig;
@@ -41,11 +43,63 @@ public final class Openers implements Listener {
 
     private final BoundPackPlugin plugin;
     private final NamespacedKey key;
+    private final NamespacedKey recipeKey;
     private final Set<UUID> keptOnDeath = new HashSet<>();
+    private Material material = Material.CHEST;
 
     public Openers(BoundPackPlugin plugin) {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "opener");
+        this.recipeKey = new NamespacedKey(plugin, "backpack");
+    }
+
+    /** Applies the item settings: material (bundles only exist from 1.21.2) and recipe. */
+    public void reload() {
+        Material m = Objects.requireNonNull(Material.matchMaterial(plugin.settings().item().material()));
+        if (!exists(m)) {
+            plugin.getLogger().warning(m + " does not exist on this server version; the backpack item is a CHEST");
+            m = Material.CHEST;
+        }
+        material = m;
+        registerRecipe();
+    }
+
+    /** Bundles are only usable without experiments from 1.21.2 on. */
+    private static boolean exists(Material m) {
+        return !m.name().endsWith("BUNDLE") || atLeast(Bukkit.getMinecraftVersion(), 1, 21, 2);
+    }
+
+    static boolean atLeast(String version, int... min) {
+        String[] parts = version.split("[.-]");
+        for (int i = 0; i < min.length; i++) {
+            int v;
+            try {
+                v = i < parts.length ? Integer.parseInt(parts[i]) : 0;
+            } catch (NumberFormatException e) {
+                v = 0;
+            }
+            if (v != min[i]) {
+                return v > min[i];
+            }
+        }
+        return true;
+    }
+
+    private void registerRecipe() {
+        Bukkit.removeRecipe(recipeKey);
+        PluginConfig.Recipe r = plugin.settings().recipe();
+        if (!r.enabled() || !enabled()) {
+            return;
+        }
+        ShapedRecipe recipe = new ShapedRecipe(recipeKey, create());
+        recipe.shape(r.shape().toArray(String[]::new));
+        r.ingredients().forEach((k, m) -> recipe.setIngredient(k, Objects.requireNonNull(Material.matchMaterial(m))));
+        Bukkit.addRecipe(recipe);
+        Bukkit.getOnlinePlayers().forEach(p -> p.discoverRecipe(recipeKey));
+    }
+
+    public void unregisterRecipe() {
+        Bukkit.removeRecipe(recipeKey);
     }
 
     public boolean isOpener(ItemStack item) {
@@ -55,7 +109,7 @@ public final class Openers implements Listener {
 
     public ItemStack create() {
         PluginConfig.Item c = plugin.settings().item();
-        ItemStack item = new ItemStack(Objects.requireNonNull(Material.matchMaterial(c.material())));
+        ItemStack item = new ItemStack(material);
         item.editMeta(meta -> {
             meta.displayName(Text.item(Text.parse(c.name())));
             meta.lore(c.lore().stream().map(l -> Text.item(Text.parse(l))).toList());
@@ -124,6 +178,15 @@ public final class Openers implements Listener {
         }
     }
 
+    /** A bundle used as a backpack must never store items itself: that is what a right click would do. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBundleClick(InventoryClickEvent event) {
+        if (enabled() && event.getClick().isRightClick()
+                && (isOpener(event.getCurrentItem()) || isOpener(event.getCursor()))) {
+            event.setCancelled(true);
+        }
+    }
+
     /** With another container open, the item must stay out of it. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
@@ -171,6 +234,9 @@ public final class Openers implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        if (plugin.settings().recipe().enabled()) {
+            player.discoverRecipe(recipeKey);
+        }
         if (enabled() && plugin.settings().item().giveOnJoin() && player.hasPermission("boundpack.use")
                 && !has(player)) {
             give(player);

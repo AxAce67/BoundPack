@@ -39,6 +39,13 @@ async function openPack(bot) {
   await sleep(500);
   return w;
 }
+const atLeast = (v, min) => {
+  const a = v.split('.').map(Number), b = min.split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); }
+  return true;
+};
+// The backpack item is a bundle from 1.21.2 on, a chest before.
+const OPENER = atLeast(version, '1.21.2') ? 'bundle' : 'chest';
 const count = (slots, name) => slots.filter((s) => s && s.name === name).reduce((a, s) => a + s.count, 0);
 const top = (w) => w.slots.slice(0, w.inventoryStart);
 const bottom = (w) => w.slots.slice(w.inventoryStart);
@@ -60,9 +67,10 @@ async function quit(bot) { bot.quit(); await sleep(2000); }
     check('diamonds moved into the backpack', count(top(w), 'diamond') === 5 && count(bottom(w), 'diamond') === 0);
 
     // 2. the opener item must not go in
-    const opener = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'chest');
+    const opener = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === OPENER);
     if (opener >= 0) await shiftClick(bot, w, opener);
-    check('opener item cannot be put in', opener >= 0 && count(top(w), 'chest') === 0 && count(bottom(w), 'chest') === 1);
+    check(`opener item (${OPENER}) cannot be put in`, opener >= 0 && count(top(w), OPENER) === 0 && count(bottom(w), OPENER) === 1,
+      `(slot ${opener}, backpack ${count(top(w), OPENER)}, inventory ${count(bottom(w), OPENER)})`);
     bot.closeWindow(w); await sleep(800);
     await quit(bot);
 
@@ -84,6 +92,12 @@ async function quit(bot) { bot.quit(); await sleep(2000); }
     const inPack = count(top(w), 'diamond'), inInv = count(bottom(w), 'diamond');
     check('no duplication after a crash', inPack + inInv === 5, `(backpack ${inPack} + inventory ${inInv})`);
     bot.closeWindow(w); await sleep(500);
+
+    // Bundle insertion (right click onto the backpack bundle) is not tested here: the bot library cannot
+    // put items into any bundle, so such a check would pass either way.
+    log = '';
+    cmd('recipe give Tester boundpack:backpack'); await sleep(800);
+    check('crafting recipe is registered', !/Unknown recipe|Incorrect argument/i.test(log));
 
     // 4. owner and admin look at the same backpack: one shared inventory, no double take
     cmd('op Admin');
@@ -130,6 +144,14 @@ async function quit(bot) { bot.quit(); await sleep(2000); }
       dropped ? `(${dropped[1]} stack(s) on the ground)` : `(${pickedUp} picked up again)`);
     w = await openPack(bot);
     check('backpack empty after death', count(top(w), 'diamond') === 0);
+    bot.closeWindow(w); await sleep(500);
+
+    // 6. auto-pickup: with a full inventory, picked up items go into the backpack
+    bot.chat('/bp pickup on'); await sleep(500);
+    cmd('clear Tester minecraft:diamond'); cmd('give Tester stone 2304'); await sleep(800);
+    cmd('give Tester diamond 3'); await sleep(2500);
+    w = await openPack(bot);
+    check('auto-pickup puts items into the backpack', count(top(w), 'diamond') === 3, `(${count(top(w), 'diamond')} in the backpack)`);
     bot.closeWindow(w); await sleep(500);
     await quit(bot);
 
