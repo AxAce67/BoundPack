@@ -5,7 +5,7 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
-## 0.1.0
+## 0.1.0 - 2026-12-02
 
 First version.
 
