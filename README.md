@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src=".github/icon.png" width="96" height="96" alt="">
+
 # BoundPack
 
 A personal backpack for Minecraft servers (Paper / Purpur), stored with each player's own data

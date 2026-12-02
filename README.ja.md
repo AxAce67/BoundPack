@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src=".github/icon.png" width="96" height="96" alt="">
+
 # BoundPack
 
 プレイヤーのデータと一緒に保存される、Minecraft サーバー（Paper / Purpur）用のバックパック
