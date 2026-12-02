@@ -32,13 +32,15 @@ async function join(name = 'Tester') {
   await sleep(1500);
   return bot;
 }
+// The bot library sometimes misses a window on older versions, so opening is retried.
 async function openPack(bot) {
-  const opened = new Promise((res) => bot.once('windowOpen', res));
-  bot.chat('/bp');
-  const w = await Promise.race([opened, sleep(5000).then(() => null)]);
-  if (!w) throw new Error('backpack did not open');
-  await sleep(500);
-  return w;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const opened = new Promise((res) => bot.once('windowOpen', res));
+    bot.chat('/bp');
+    const w = await Promise.race([opened, sleep(4000).then(() => null)]);
+    if (w) { await sleep(500); return w; }
+  }
+  throw new Error('backpack did not open');
 }
 const atLeast = (v, min) => {
   const a = v.split('.').map(Number), b = min.split('.').map(Number);
