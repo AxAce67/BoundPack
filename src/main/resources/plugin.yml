@@ -36,6 +36,33 @@ permissions:
   boundpack.rows.6:
     description: Backpack with 6 rows instead of backpack.rows.
     default: false
+  boundpack.pages.2:
+    description: Backpack with 2 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.3:
+    description: Backpack with 3 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.4:
+    description: Backpack with 4 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.5:
+    description: Backpack with 5 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.6:
+    description: Backpack with 6 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.7:
+    description: Backpack with 7 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.8:
+    description: Backpack with 8 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.9:
+    description: Backpack with 9 pages instead of backpack.pages.
+    default: false
+  boundpack.pages.10:
+    description: Backpack with 10 pages instead of backpack.pages.
+    default: false
   boundpack.admin:
     description: Give backpack items, open other players' backpacks, reload.
     default: op

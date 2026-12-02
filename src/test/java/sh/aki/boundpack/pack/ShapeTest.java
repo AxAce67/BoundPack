@@ -1,0 +1,47 @@
+package sh.aki.boundpack.pack;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ShapeTest {
+
+    @Test
+    void singlePage() {
+        Shape s = Shape.of(6, 1);
+        assertFalse(s.paged());
+        assertEquals(54, s.viewSize());
+        assertEquals(54, s.storage().size());
+        assertFalse(s.isButtonRow(53));
+    }
+
+    @Test
+    void pagesLeaveRoomForButtons() {
+        Shape s = Shape.of(6, 3);
+        assertEquals(5, s.rows());
+        assertEquals(54, s.viewSize());
+        assertTrue(s.isButtonRow(45));
+        assertTrue(s.isButtonRow(53));
+        assertFalse(s.isButtonRow(44));
+        assertFalse(s.isButtonRow(54));
+        List<Integer> slots = s.storage();
+        assertEquals(135, slots.size());
+        assertEquals(54, slots.get(45));
+        assertEquals(108 + 44, slots.getLast());
+    }
+
+    @Test
+    void storedSlotsDoNotMoveWhenRowsChange() {
+        assertEquals(Shape.of(3, 2).index(1, 5), Shape.of(5, 2).index(1, 5));
+    }
+
+    @Test
+    void clamps() {
+        assertEquals(new Shape(1, 1), Shape.of(0, 0));
+        assertEquals(new Shape(5, 10), Shape.of(9, 99));
+    }
+}

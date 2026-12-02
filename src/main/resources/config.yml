@@ -9,6 +9,9 @@ language: auto
 
 backpack:
   title: "<dark_gray>Backpack"
+  # Pages (1-10). With more than one, each page shows up to 5 rows and a row of page buttons.
+  # Players with boundpack.pages.<n> get <n> pages instead (the largest wins).
+  pages: 1
   # Size in rows (1-6). Players with boundpack.rows.<n> get <n> rows instead (the largest wins).
   # Items in rows a player no longer has are kept, not lost.
   rows: 3
@@ -21,6 +24,10 @@ backpack:
   # With keepInventory nothing is dropped.
   on-death: keep
   sounds: true
+  # Worlds where backpacks cannot be opened (auto-pickup is off there too).
+  disabled-worlds: []
+  # Seconds after fighting another player during which the backpack cannot be opened. 0 = off.
+  combat-seconds: 0
 
 # The item that opens the backpack. The contents belong to the player, not to the item,
 # so losing or copying the item never loses or copies the contents.
@@ -36,6 +43,9 @@ item:
   give-on-join: false
   # The item cannot be dropped, put into containers or item frames, and is not lost on death.
   locked: true
+  # For resource packs: custom model data (0 = none) and, from 1.21.4, an item model such as "mypack:backpack".
+  custom-model-data: 0
+  model: ""
 
 # A crafting recipe for the backpack item. Extra copies are harmless: the item only opens
 # the crafter's own backpack.
@@ -56,3 +66,18 @@ auto-pickup:
   allowed: true
   # Whether it is on for players who have not chosen yet.
   default: false
+
+# Larger backpacks for experience levels and items, with /bp upgrade. Permission rows still win
+# when they are larger.
+upgrades:
+  enabled: false
+  steps:
+    - rows: 4
+      levels: 10
+      items: ["IRON_INGOT:16"]
+    - rows: 5
+      levels: 20
+      items: ["GOLD_INGOT:16"]
+    - rows: 6
+      levels: 30
+      items: ["DIAMOND:8"]

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PluginConfigTest {
 
     private static final Predicate<String> ITEMS = Set.of("CHEST", "DIAMOND", "ENDER_CHEST", "SHULKER_BOX",
-            "RED_SHULKER_BOX", "BUNDLE", "LEATHER", "STRING")::contains;
+            "RED_SHULKER_BOX", "BUNDLE", "LEATHER", "STRING", "IRON_INGOT", "GOLD_INGOT")::contains;
 
     private static YamlConfiguration yaml(String s) throws Exception {
         YamlConfiguration c = new YamlConfiguration();
@@ -40,6 +40,10 @@ class PluginConfigTest {
             assertEquals("LEATHER", c.recipe().ingredients().get('L'));
             assertTrue(c.autoPickup().allowed());
             assertFalse(c.autoPickup().defaultOn());
+            assertFalse(c.upgrades().enabled());
+            assertEquals(3, c.upgrades().steps().size());
+            assertEquals(0, c.backpack().combatSeconds());
+            assertEquals(0, c.item().customModelData());
         }
     }
 
@@ -85,5 +89,33 @@ class PluginConfigTest {
         PluginConfig off = PluginConfig.parse(yaml("recipe: {enabled: false}"), ITEMS);
         assertFalse(off.recipe().enabled());
         assertTrue(off.warnings().isEmpty());
+    }
+
+    @Test
+    void upgrades() throws Exception {
+        PluginConfig c = PluginConfig.parse(yaml("""
+                backpack: {rows: 3}
+                upgrades:
+                  enabled: true
+                  steps:
+                    - {rows: 4, levels: 5, items: ["iron_ingot:8", "IRON_INGOT:2"]}
+                    - {rows: 6, levels: 0}
+                """), ITEMS);
+        assertTrue(c.upgrades().enabled());
+        assertEquals(10, c.upgrades().steps().getFirst().items().get("IRON_INGOT"));
+        assertEquals(6, c.upgrades().steps().get(1).rows());
+        assertTrue(c.warnings().isEmpty());
+
+        for (String bad : new String[]{
+                "upgrades: {enabled: true, steps: [{rows: 3}]}",
+                "upgrades: {enabled: true, steps: [{rows: 5}, {rows: 4}]}",
+                "upgrades: {enabled: true, steps: [{rows: 7}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, items: [\"NOPE:1\"]}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, items: [\"IRON_INGOT:x\"]}]}",
+        }) {
+            PluginConfig p = PluginConfig.parse(yaml(bad), ITEMS);
+            assertFalse(p.upgrades().enabled(), bad);
+            assertEquals(1, p.warnings().size(), bad);
+        }
     }
 }

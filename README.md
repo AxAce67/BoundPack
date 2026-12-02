@@ -14,7 +14,8 @@ A personal backpack for Minecraft servers (Paper / Purpur), stored with each pla
 Every player gets a chest-like backpack. Open it with `/bp` or with the backpack item (a bundle), and move
 items in and out like a chest.
 
-- Size from 1 to 6 rows, per permission
+- Size from 1 to 6 rows and up to 10 pages, per permission or bought with `/bp upgrade`
+- `/bp sort` merges and sorts the contents over all pages
 - The contents are saved **in the player's own data**, together with the inventory. A crash rolls both back
   together, so items cannot be duplicated between them, and there is no database to set up.
 - Inventory sync plugins that copy player data between servers carry the backpack along
@@ -26,6 +27,8 @@ items in and out like a chest.
 - Items you choose (and optionally shulker boxes) can be kept out
 - On death: keep the contents, or drop them with the other items. Other plugins can take them via
   `BackpackDeathDropEvent` (for example a graves plugin)
+- Can be kept closed in chosen worlds and for a few seconds after fighting another player
+- Resource pack friendly: custom model data, and item models from 1.21.4
 - English and Japanese, per player
 
 ## Requirements
@@ -50,13 +53,16 @@ Run it yourself with `scripts/husksync-test.sh` (needs Docker and your HuskSync 
 |---|---|---|
 | `/bp` | `boundpack.use` | Open your backpack |
 | `/bp pickup [on\|off]` | `boundpack.use` | Auto-pickup into the backpack (off by default) |
+| `/bp sort` | `boundpack.use` | Sort the backpack |
+| `/bp upgrade [confirm]` | `boundpack.use` | Show or buy the next size, when upgrades are on |
 | `/bp give [player]` | `boundpack.admin` | Give the backpack item |
 | `/bp open <player>` | `boundpack.admin` | Open an online player's backpack |
 | `/bp reload` | `boundpack.admin` | Reload config and messages |
 
 `boundpack.use` is granted to everyone, `boundpack.admin` to operators. `boundpack.rows.1` …
-`boundpack.rows.6` give that many rows instead of `backpack.rows` (the largest wins; nobody has them by
-default). When a player loses rows, the items in them are kept and come back with the rows.
+`boundpack.rows.6` and `boundpack.pages.2` … `boundpack.pages.10` give that many rows or pages (the largest
+wins; nobody has them by default). When a player loses rows or pages, the items in them are kept and come
+back with them.
 
 ## Configuration
 
@@ -65,12 +71,15 @@ language: auto              # auto (each player's game language), en, ja
 
 backpack:
   title: "<dark_gray>Backpack"
+  pages: 1                  # 1-10; with more, a page shows up to 5 rows and a row of page buttons
   rows: 3                   # 1-6
   open-command: true        # false: only the backpack item opens it
   blocked-items: []         # e.g. [ENDER_CHEST]
   allow-shulker-boxes: true
   on-death: keep            # keep, or drop (nothing drops with keepInventory)
   sounds: true
+  disabled-worlds: []
+  combat-seconds: 0         # no opening this long after fighting another player
 
 item:
   enabled: true
@@ -79,6 +88,8 @@ item:
   lore: ["<gray>Your personal storage"]
   give-on-join: false
   locked: true              # cannot be dropped, stored or lost on death
+  custom-model-data: 0      # for resource packs
+  model: ""                 # item model, 1.21.4+, e.g. "mypack:backpack"
 
 recipe:
   enabled: true
@@ -88,6 +99,13 @@ recipe:
 auto-pickup:
   allowed: true
   default: false            # players turn it on with /bp pickup
+
+upgrades:                   # /bp upgrade
+  enabled: false
+  steps:
+    - {rows: 4, levels: 10, items: ["IRON_INGOT:16"]}
+    - {rows: 5, levels: 20, items: ["GOLD_INGOT:16"]}
+    - {rows: 6, levels: 30, items: ["DIAMOND:8"]}
 ```
 
 To change messages, create `plugins/BoundPack/lang/messages_en.properties` (or `messages_ja`) with only

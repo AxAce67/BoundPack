@@ -40,7 +40,7 @@ public final class AutoPickup implements Listener {
         Item entity = event.getItem();
         ItemStack stack = entity.getItemStack();
         if (event.getRemaining() < stack.getAmount() || !plugin.settings().autoPickup().allowed()
-                || !player.hasPermission("boundpack.use") || !isOn(player)) {
+                || !player.hasPermission("boundpack.use") || !isOn(player) || !plugin.packs().worldAllowed(player)) {
             return;
         }
         ItemStack rest = plugin.packs().add(player, stack.clone());

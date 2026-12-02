@@ -15,8 +15,8 @@ import java.util.TreeMap;
  */
 public final class PackCodec {
 
-    static final int FORMAT = 1;
-    public static final int MAX_SLOTS = 54;
+    static final int FORMAT = 2;
+    public static final int MAX_SLOTS = Shape.STRIDE * Shape.MAX_PAGES;
 
     private PackCodec() {
     }
@@ -31,7 +31,7 @@ public final class PackCodec {
                 if (slot < 0 || slot >= MAX_SLOTS) {
                     throw new IllegalArgumentException("slot out of range: " + slot);
                 }
-                out.writeByte(slot);
+                out.writeShort(slot);
                 out.writeInt(e.getValue().length);
                 out.write(e.getValue());
             }
@@ -49,7 +49,7 @@ public final class PackCodec {
         }
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
             int format = in.readUnsignedByte();
-            if (format != FORMAT) {
+            if (format != 1 && format != FORMAT) {
                 throw new IllegalArgumentException("unknown backpack format " + format);
             }
             int count = in.readUnsignedShort();
@@ -57,7 +57,8 @@ public final class PackCodec {
                 throw new IllegalArgumentException("too many slots: " + count);
             }
             for (int i = 0; i < count; i++) {
-                int slot = in.readUnsignedByte();
+                // format 1 (before pages) stored slots as one byte
+                int slot = format == 1 ? in.readUnsignedByte() : in.readUnsignedShort();
                 int length = in.readInt();
                 if (slot >= MAX_SLOTS || length <= 0 || length > in.available()) {
                     throw new IllegalArgumentException("damaged backpack data");

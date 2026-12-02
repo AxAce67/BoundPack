@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 
 /** The parsed and validated config. Problems become warnings instead of failing the load. */
 public record PluginConfig(String language, Backpack backpack, Item item, Recipe recipe, AutoPickup autoPickup,
-                           List<String> warnings) {
+                           Upgrades upgrades, List<String> warnings) {
 
     public enum DeathAction { KEEP, DROP }
 
@@ -21,7 +21,8 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
     private static final Map<Character, String> DEFAULT_INGREDIENTS = Map.of('L', "LEATHER", 'S', "STRING", 'C', "CHEST");
 
     public record Backpack(String title, int rows, boolean openCommand, Set<String> blocked,
-                           boolean allowShulkerBoxes, DeathAction onDeath, boolean sounds) {
+                           boolean allowShulkerBoxes, DeathAction onDeath, boolean sounds, Set<String> disabledWorlds,
+                           int combatSeconds, int pages) {
 
         public boolean isBlocked(String material) {
             return blocked.contains(material) || (!allowShulkerBoxes && material.endsWith("SHULKER_BOX"));
@@ -29,7 +30,14 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
     }
 
     public record Item(boolean enabled, String material, String name, List<String> lore, boolean giveOnJoin,
-                       boolean locked) {
+                       boolean locked, int customModelData, String model) {
+    }
+
+    /** One upgrade: the backpack gets {@code rows} rows for the given levels and items. */
+    public record Step(int rows, int levels, Map<String, Integer> items) {
+    }
+
+    public record Upgrades(boolean enabled, List<Step> steps) {
     }
 
     public record Recipe(boolean enabled, List<String> shape, Map<Character, String> ingredients) {
@@ -63,9 +71,18 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
             warnings.add("backpack.on-death must be keep or drop, got " + death);
             onDeath = DeathAction.KEEP;
         }
+        Set<String> worlds = new LinkedHashSet<>();
+        c.getStringList("backpack.disabled-worlds").forEach(w -> worlds.add(w.toLowerCase(Locale.ROOT)));
+        int combat = Math.max(0, c.getInt("backpack.combat-seconds", 0));
+        int pages = c.getInt("backpack.pages", 1);
+        if (pages < 1 || pages > 10) {
+            warnings.add("backpack.pages must be 1-10, got " + pages);
+            pages = Math.clamp(pages, 1, 10);
+        }
         Backpack backpack = new Backpack(c.getString("backpack.title", "Backpack"), rows,
                 c.getBoolean("backpack.open-command", true), Set.copyOf(blocked),
-                c.getBoolean("backpack.allow-shulker-boxes", true), onDeath, c.getBoolean("backpack.sounds", true));
+                c.getBoolean("backpack.allow-shulker-boxes", true), onDeath, c.getBoolean("backpack.sounds", true),
+                Set.copyOf(worlds), combat, pages);
 
         String material = c.getString("item.material", "BUNDLE").trim().toUpperCase(Locale.ROOT);
         if (!validItem.test(material)) {
@@ -74,14 +91,53 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
         }
         Item item = new Item(c.getBoolean("item.enabled", true), material, c.getString("item.name", "Backpack"),
                 c.getStringList("item.lore"), c.getBoolean("item.give-on-join", false),
-                c.getBoolean("item.locked", true));
+                c.getBoolean("item.locked", true), Math.max(0, c.getInt("item.custom-model-data", 0)),
+                c.getString("item.model", "").trim());
 
         Recipe recipe = recipe(c, validItem, warnings);
         AutoPickup autoPickup = new AutoPickup(c.getBoolean("auto-pickup.allowed", true),
                 c.getBoolean("auto-pickup.default", false));
 
-        return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup,
+        Upgrades upgrades = upgrades(c, rows, validItem, warnings);
+
+        return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup, upgrades,
                 List.copyOf(warnings));
+    }
+
+    private static Upgrades upgrades(ConfigurationSection c, int baseRows, Predicate<String> validItem,
+                                     List<String> warnings) {
+        boolean enabled = c.getBoolean("upgrades.enabled", false);
+        List<Step> steps = new ArrayList<>();
+        int previous = baseRows;
+        for (Map<?, ?> raw : c.getMapList("upgrades.steps")) {
+            Object rowsValue = raw.get("rows");
+            int rows = rowsValue instanceof Number n ? n.intValue() : -1;
+            int levels = raw.get("levels") instanceof Number n ? n.intValue() : 0;
+            if (rows <= previous || rows > 6 || levels < 0) {
+                warnings.add("upgrades.steps: each step needs more rows than the last (up to 6), got " + raw);
+                return new Upgrades(false, List.of());
+            }
+            Map<String, Integer> items = new LinkedHashMap<>();
+            if (raw.get("items") instanceof List<?> list) {
+                for (Object o : list) {
+                    String[] parts = String.valueOf(o).trim().toUpperCase(Locale.ROOT).split(":");
+                    int amount;
+                    try {
+                        amount = parts.length == 2 ? Integer.parseInt(parts[1]) : 1;
+                    } catch (NumberFormatException e) {
+                        amount = -1;
+                    }
+                    if (parts.length > 2 || amount < 1 || !validItem.test(parts[0])) {
+                        warnings.add("upgrades.steps: invalid item " + o + " (use MATERIAL:amount)");
+                        return new Upgrades(false, List.of());
+                    }
+                    items.merge(parts[0], amount, Integer::sum);
+                }
+            }
+            steps.add(new Step(rows, levels, Map.copyOf(items)));
+            previous = rows;
+        }
+        return new Upgrades(enabled && !steps.isEmpty(), List.copyOf(steps));
     }
 
     private static Recipe recipe(ConfigurationSection c, Predicate<String> validItem, List<String> warnings) {

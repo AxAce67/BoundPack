@@ -15,6 +15,12 @@ First version.
 - Crafting recipe for the backpack item, configurable
 - Auto-pickup into the backpack when the inventory is full (`/bp pickup`, off by default)
 - Blocked items and shulker boxes
+- Up to 10 pages per backpack (`backpack.pages`, `boundpack.pages.<n>`); the save format keeps reading
+  backpacks saved before pages
+- Upgrades with `/bp upgrade` for levels and items
+- `/bp sort` over all pages
+- Disabled worlds and a combat cooldown
+- Custom model data and item models (1.21.4+) for resource packs
 - Keep or drop the contents on death; `BackpackDeathDropEvent` for other plugins
 - Works with HuskSync across servers (tested with 4.1.0); loads before HuskSync so the backpack is saved
   before HuskSync takes its snapshot on quit

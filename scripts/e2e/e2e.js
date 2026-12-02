@@ -4,6 +4,7 @@
 // usage: node e2e.js <serverDir> <java> <botVersion>
 const { spawn } = require('child_process');
 const mineflayer = require('mineflayer');
+const fs = require('fs');
 const [dir, java, version] = process.argv.slice(2);
 const PORT = 25620;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +52,8 @@ const top = (w) => w.slots.slice(0, w.inventoryStart);
 const bottom = (w) => w.slots.slice(w.inventoryStart);
 async function shiftClick(bot, w, slot) { await bot.clickWindow(slot, 0, 1); await sleep(400); }
 async function quit(bot) { bot.quit(); await sleep(2000); }
+const plainLog = () => log.replace(/\x1b\[[0-9;]*m/g, '');
+async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); return re.exec(plainLog()); }
 
 (async () => {
   try {
@@ -124,7 +127,7 @@ async function quit(bot) { bot.quit(); await sleep(2000); }
     // 5. on-death: drop puts the contents on the ground and empties the backpack
     cmd('kill @e[type=item]');
     const cfgPath = require('path').join(dir, 'plugins/BoundPack/config.yml');
-    const fs = require('fs');
+    
     fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('on-death: keep', 'on-death: drop'));
     cmd('bp reload'); await sleep(800);
     w = await openPack(bot);
@@ -153,6 +156,100 @@ async function quit(bot) { bot.quit(); await sleep(2000); }
     w = await openPack(bot);
     check('auto-pickup puts items into the backpack', count(top(w), 'diamond') === 3, `(${count(top(w), 'diamond')} in the backpack)`);
     bot.closeWindow(w); await sleep(500);
+    bot.chat('/bp pickup off'); await sleep(300);
+
+    const cfg = (from, to) => fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace(from, to));
+    const tryOpen = async () => {
+      const opened = new Promise((res) => bot.once('windowOpen', res));
+      bot.chat('/bp');
+      return Promise.race([opened, sleep(2500).then(() => null)]);
+    };
+
+    // 7. sort merges and orders the contents
+    cmd('clear Tester'); await sleep(300);
+    w = await openPack(bot);
+    for (const s of top(w).map((x, i) => (x ? i : -1)).filter((i) => i >= 0)) { await shiftClick(bot, w, s); }
+    bot.closeWindow(w); await sleep(300);
+    cmd('clear Tester'); cmd('give Tester stone 5'); cmd('give Tester dirt 10'); await sleep(500);
+    w = await openPack(bot);
+    for (const name of ['stone', 'dirt']) {
+      await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === name));
+    }
+    bot.closeWindow(w); await sleep(300);
+    cmd('give Tester dirt 20'); await sleep(300);
+    w = await openPack(bot);
+    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'dirt'));
+    bot.closeWindow(w); await sleep(300);
+    bot.chat('/bp sort'); await sleep(800);
+    w = await openPack(bot);
+    const first = top(w)[0], second = top(w)[1];
+    check('sort merges and orders the contents', first && first.name === 'dirt' && first.count === 30 && second && second.name === 'stone',
+      `(${first ? first.name + ' ' + first.count : '-'}, ${second ? second.name : '-'})`);
+    bot.closeWindow(w); await sleep(300);
+
+    // 8. upgrades make the backpack larger
+    cfg('upgrades:\n  enabled: false', 'upgrades:\n  enabled: true');
+    cmd('bp reload'); await sleep(800);
+    cmd('xp set Tester 15 levels'); cmd('give Tester iron_ingot 16'); await sleep(500);
+    bot.chat('/bp upgrade confirm'); await sleep(1000);
+    w = await openPack(bot);
+    check('upgrades make the backpack larger', w.inventoryStart === 36 && (await ask('clear Tester minecraft:iron_ingot 0', /Found/)) === null,
+      `(${w.inventoryStart} slots)`);
+    bot.closeWindow(w); await sleep(300);
+
+    // 9. disabled worlds
+    cfg('disabled-worlds: []', 'disabled-worlds: [world]');
+    cmd('bp reload'); await sleep(800);
+    w = await tryOpen();
+    check('cannot open in a disabled world', !w);
+    if (w) { bot.closeWindow(w); await sleep(300); }
+    cfg('disabled-worlds: [world]', 'disabled-worlds: []');
+
+    // 10. not right after fighting another player
+    cfg('combat-seconds: 0', 'combat-seconds: 4');
+    cmd('bp reload'); await sleep(800);
+    const fighter = await join('Admin');
+    const p = bot.entity.position;
+    cmd(`tp Admin ${p.x + 1} ${p.y} ${p.z}`); cmd('effect give Tester resistance 30 4'); await sleep(1500);
+    fighter.attack(bot.entity); await sleep(500);
+    w = await tryOpen();
+    check('cannot open right after a fight', !w);
+    if (w) { bot.closeWindow(w); await sleep(300); }
+    await sleep(4500);
+    w = await tryOpen();
+    check('can open again after combat-seconds', !!w);
+    if (w) { bot.closeWindow(w); await sleep(300); }
+    await quit(fighter);
+    cfg('combat-seconds: 4', 'combat-seconds: 0');
+
+    // 11. pages: each page keeps its own items; the button row is never stored or taken
+    cfg('pages: 1', 'pages: 2');
+    cmd('bp reload'); await sleep(800);
+    cmd('clear Tester'); await sleep(300);
+    w = await openPack(bot);
+    for (const s of top(w).map((x, i) => (x && !['gray_stained_glass_pane', 'arrow', 'paper'].includes(x.name) ? i : -1)).filter((i) => i >= 0)) {
+      await shiftClick(bot, w, s);
+    }
+    bot.closeWindow(w); await sleep(300);
+    cmd('clear Tester'); cmd('give Tester diamond 4'); cmd('give Tester emerald 6'); await sleep(500);
+    w = await openPack(bot);
+    const itemRows = w.inventoryStart - 9;
+    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'diamond'));
+    await bot.clickWindow(itemRows + 8, 0, 0); await sleep(800);              // next page
+    const pw = bot.currentWindow || w;
+    await shiftClick(bot, pw, pw.slots.findIndex((x, i) => i >= pw.inventoryStart && x && x.name === 'emerald'));
+    await bot.clickWindow(itemRows + 4, 0, 0); await sleep(500);              // try to take the page label
+    const tookButton = bot.inventory.items().some((x) => x.name === 'paper' || x.name === 'gray_stained_glass_pane');
+    bot.closeWindow(pw); await sleep(500);
+    w = await openPack(bot);
+    const page1 = count(top(w).slice(0, itemRows), 'diamond');
+    await bot.clickWindow(itemRows + 8, 0, 0); await sleep(800);
+    const w2 = bot.currentWindow || w;
+    const page2 = count(top(w2).slice(0, itemRows), 'emerald');
+    const storedButtons = top(w2).slice(0, itemRows).some((x) => x && ['gray_stained_glass_pane', 'arrow', 'paper'].includes(x.name));
+    check('each page keeps its own items', page1 === 4 && page2 === 6, `(page 1: ${page1} diamonds, page 2: ${page2} emeralds)`);
+    check('page buttons cannot be taken or stored', !tookButton && !storedButtons);
+    bot.closeWindow(w2); await sleep(300);
     await quit(bot);
 
     const errors = (log.match(/Exception|SEVERE|\[ERROR\]/g) || []).length;

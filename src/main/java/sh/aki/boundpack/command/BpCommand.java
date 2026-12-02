@@ -5,6 +5,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import sh.aki.boundpack.BoundPackPlugin;
+import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
 
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ public final class BpCommand implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         Messages m = plugin.messages();
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (!List.of("", "help", "pickup").contains(sub) && !sender.hasPermission(ADMIN)) {
+        if (!List.of("", "help", "pickup", "upgrade", "sort").contains(sub) && !sender.hasPermission(ADMIN)) {
             m.send(sender, "error.no-permission");
             return true;
         }
@@ -34,6 +35,15 @@ public final class BpCommand implements TabExecutor {
             case "" -> openOwn(sender);
             case "help" -> help(sender);
             case "pickup" -> pickup(sender, args);
+            case "upgrade" -> upgrade(sender, args);
+            case "sort" -> {
+                if (sender instanceof Player p && p.hasPermission(USE)) {
+                    plugin.packs().sort(p);
+                    m.send(p, "sort.done");
+                } else {
+                    m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
+                }
+            }
             case "give" -> give(sender, args);
             case "open" -> openOther(sender, args);
             case "reload" -> {
@@ -61,7 +71,40 @@ public final class BpCommand implements TabExecutor {
         } else if (!plugin.settings().backpack().openCommand() && !player.hasPermission(ADMIN)) {
             m.send(player, "error.use-item");
         } else {
-            plugin.packs().open(player, player);
+            plugin.packs().openOwn(player);
+        }
+    }
+
+    /** {@code /bp upgrade} shows the next step, {@code /bp upgrade confirm} buys it. */
+    private void upgrade(CommandSender sender, String[] args) {
+        Messages m = plugin.messages();
+        if (!(sender instanceof Player player) || !player.hasPermission(USE)) {
+            m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
+            return;
+        }
+        if (!plugin.settings().upgrades().enabled()) {
+            m.send(player, "upgrade.disabled");
+            return;
+        }
+        var next = plugin.upgrades().next(player);
+        if (next.isEmpty()) {
+            m.send(player, "upgrade.maxed");
+            return;
+        }
+        PluginConfig.Step step = next.get();
+        String items = step.items().entrySet().stream().map(e -> e.getValue() + "× " + e.getKey().toLowerCase(Locale.ROOT))
+                .reduce((a, b) -> a + ", " + b).orElse("-");
+        if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
+            m.send(player, "upgrade.next", plugin.packs().rowsFor(player), step.rows(), step.levels(), items);
+            return;
+        }
+        plugin.packs().close(player);
+        switch (plugin.upgrades().buy(player)) {
+            case DONE -> m.send(player, "upgrade.done", plugin.packs().rowsFor(player));
+            case NOT_ENOUGH_LEVELS -> m.send(player, "upgrade.levels", step.levels());
+            case NOT_ENOUGH_ITEMS -> m.send(player, "upgrade.items", items);
+            case MAXED -> m.send(player, "upgrade.maxed");
+            case DISABLED -> m.send(player, "upgrade.disabled");
         }
     }
 
@@ -130,8 +173,12 @@ public final class BpCommand implements TabExecutor {
         Messages m = plugin.messages();
         m.send(sender, "help.header", plugin.getPluginMeta().getVersion());
         m.send(sender, "help.open");
+        m.send(sender, "help.sort");
         if (plugin.settings().autoPickup().allowed()) {
             m.send(sender, "help.pickup");
+        }
+        if (plugin.settings().upgrades().enabled()) {
+            m.send(sender, "help.upgrade");
         }
         if (sender.hasPermission(ADMIN)) {
             List.of("give", "open-other", "reload").forEach(k -> m.send(sender, "help." + k));
@@ -143,12 +190,17 @@ public final class BpCommand implements TabExecutor {
         List<String> options = new ArrayList<>();
         boolean admin = sender.hasPermission(ADMIN);
         if (args.length == 1) {
-            options.addAll(List.of("pickup", "help"));
+            options.addAll(List.of("pickup", "sort", "help"));
+            if (plugin.settings().upgrades().enabled()) {
+                options.add("upgrade");
+            }
             if (admin) {
                 options.addAll(List.of("give", "open", "reload"));
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("pickup")) {
             options.addAll(List.of("on", "off"));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("upgrade")) {
+            options.add("confirm");
         } else if (admin && args.length == 2
                 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("open"))) {
             plugin.getServer().getOnlinePlayers().forEach(p -> options.add(p.getName()));

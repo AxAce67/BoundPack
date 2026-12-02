@@ -11,6 +11,7 @@ import sh.aki.boundpack.item.Openers;
 import sh.aki.boundpack.pack.AutoPickup;
 import sh.aki.boundpack.pack.PackStore;
 import sh.aki.boundpack.pack.Packs;
+import sh.aki.boundpack.pack.Upgrades;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -22,6 +23,7 @@ public final class BoundPackPlugin extends JavaPlugin {
     private Packs packs;
     private Openers openers;
     private AutoPickup autoPickup;
+    private Upgrades upgrades;
 
     @Override
     public void onEnable() {
@@ -29,6 +31,7 @@ public final class BoundPackPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        upgrades = new Upgrades(this);
         packs = new Packs(this, new PackStore(new NamespacedKey(this, "contents")));
         openers = new Openers(this);
         autoPickup = new AutoPickup(this);
@@ -100,5 +103,9 @@ public final class BoundPackPlugin extends JavaPlugin {
 
     public AutoPickup autoPickup() {
         return autoPickup;
+    }
+
+    public Upgrades upgrades() {
+        return upgrades;
     }
 }

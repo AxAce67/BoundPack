@@ -22,6 +22,7 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import sh.aki.boundpack.BoundPackPlugin;
 import sh.aki.boundpack.config.PluginConfig;
@@ -46,6 +47,7 @@ public final class Openers implements Listener {
     private final NamespacedKey recipeKey;
     private final Set<UUID> keptOnDeath = new HashSet<>();
     private Material material = Material.CHEST;
+    private boolean warnedModel;
 
     public Openers(BoundPackPlugin plugin) {
         this.plugin = plugin;
@@ -114,8 +116,30 @@ public final class Openers implements Listener {
             meta.displayName(Text.item(Text.parse(c.name())));
             meta.lore(c.lore().stream().map(l -> Text.item(Text.parse(l))).toList());
             meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+            if (c.customModelData() > 0) {
+                meta.setCustomModelData(c.customModelData());
+            }
+            if (!c.model().isEmpty()) {
+                setItemModel(meta, c.model());
+            }
         });
         return item;
+    }
+
+    /** Item models exist from 1.21.4; older servers just keep the normal look. */
+    private void setItemModel(ItemMeta meta, String model) {
+        NamespacedKey id = NamespacedKey.fromString(model);
+        if (id == null) {
+            return;
+        }
+        try {
+            ItemMeta.class.getMethod("setItemModel", NamespacedKey.class).invoke(meta, id);
+        } catch (ReflectiveOperationException e) {
+            if (!warnedModel) {
+                plugin.getLogger().warning("item.model needs Minecraft 1.21.4 or newer; it is ignored");
+                warnedModel = true;
+            }
+        }
     }
 
     public boolean has(Player player) {
@@ -151,7 +175,7 @@ public final class Openers implements Listener {
         }
         Player player = event.getPlayer();
         if (player.hasPermission("boundpack.use")) {
-            plugin.packs().open(player, player);
+            plugin.packs().openOwn(player);
         } else {
             plugin.messages().send(player, "error.no-permission");
         }
