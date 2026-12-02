@@ -136,6 +136,12 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     slot = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond');
     await shiftClick(bot, w, slot);
     bot.closeWindow(w); await sleep(500);
+    // die on a stone platform away from the spawn point: nothing can burn or fall into a cave, and the
+    // respawned bot does not pick the drops up again
+    const here = bot.entity.position;
+    const px = Math.floor(here.x) + 20, pz = Math.floor(here.z) + 20;
+    cmd(`fill ${px - 2} 200 ${pz - 2} ${px + 2} 200 ${pz + 2} minecraft:stone`); await sleep(500);
+    cmd(`tp Tester ${px} 201 ${pz}`); await sleep(1500);
     cmd('gamerule keepInventory false'); cmd('kill Tester'); await sleep(1500);
     if (bot.health <= 0 || bot.isAlive === false) { bot.respawn(); }
     await sleep(2000);
