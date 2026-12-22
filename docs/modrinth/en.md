@@ -1,0 +1,41 @@
+Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
+
+## Features
+
+- 3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player
+- Players can also pay experience levels and items to make theirs larger (off by default)
+- The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
+- When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
+- `/bp sort` sorts all pages at once
+- Keep the contents on death, or drop them. If they drop and you also use [BoundGrave](https://github.com/AxAce67/BoundGrave), they go into the grave
+- Choose items that cannot be put in, and worlds where the backpack stays closed
+- With [HuskSync](https://william278.net/project/husksync), the contents stay the same when a player moves to another server
+
+## Getting started
+
+1. Put the jar in `plugins/` and start the server. Everyone can now use `/bp`.
+2. To open it from an item as well, craft one: a chest in the middle, string above it, and leather in the other 7 slots. Admins can also hand it out with `/bp give <player>`.
+3. Change the size and other settings in `plugins/BoundPack/config.yml`, then run `/bp reload`.
+
+The contents belong to the player, not to the item. Losing the backpack item does not lose them, and copying it does not copy them.
+
+## Commands
+
+| Command | |
+|---|---|
+| `/bp` | Open your backpack |
+| `/bp sort` | Sort it |
+| `/bp pickup [on\|off]` | Whether items you pick up go into the backpack |
+| `/bp upgrade` | See the next size and what it costs |
+| `/bp give [player]` | Hand out the backpack item (admins) |
+| `/bp open <player>` | Open someone else's backpack (admins) |
+
+All permissions and settings are in the [README](https://github.com/AxAce67/BoundPack#readme).
+
+## Requirements
+
+- Paper 1.20.6 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
+- Java 21 or newer
+- Messages are in English and Japanese, in the language of each player's game
+
+This is a beta. If something is wrong, please report it on [GitHub](https://github.com/AxAce67/BoundPack/issues).
