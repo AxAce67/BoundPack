@@ -111,6 +111,7 @@ HuskSync 4.1.0 とサーバー 2 台で、次のことを確かめました。
 - Paper 1.20.6〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
 - Java 21 以降
 - メッセージは日本語と英語。プレイヤーのゲームの言語に合わせます
+- サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
 
 ## ビルド
 

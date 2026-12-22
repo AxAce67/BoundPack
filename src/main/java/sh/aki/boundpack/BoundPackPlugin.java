@@ -4,6 +4,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+import sh.aki.boundpack.bstats.Metrics;
 import sh.aki.boundpack.command.BpCommand;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
@@ -44,6 +45,7 @@ public final class BoundPackPlugin extends JavaPlugin {
         PluginCommand bp = Objects.requireNonNull(getCommand("bp"));
         bp.setExecutor(command);
         bp.setTabCompleter(command);
+        new Metrics(this, 36198);
     }
 
     @Override
