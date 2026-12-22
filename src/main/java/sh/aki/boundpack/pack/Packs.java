@@ -129,7 +129,8 @@ public final class Packs implements Listener {
 
     /** Sorts all visible slots of a backpack, over every page: same items merged, then by type. */
     public void sort(Player owner) {
-        edit(owner, (all, shape) -> {
+        Change sorted = (all, shape) -> {
+            ItemStack[] before = all.clone();
             List<ItemStack> items = new ArrayList<>();
             for (int i : shape.storage()) {
                 if (all[i] != null && !all[i].getType().isAir()) {
@@ -139,10 +140,19 @@ public final class Packs implements Listener {
             }
             items.sort(Comparator.comparing((ItemStack i) -> i.getType().name()).thenComparing(i -> -i.getAmount()));
             for (ItemStack item : items) {
-                insert(all, shape, item);
+                if (insert(all, shape, item) != null) {
+                    // Stacks larger than usual need more room apart: leave everything where it was.
+                    System.arraycopy(before, 0, all, 0, all.length);
+                    break;
+                }
             }
             return null;
-        });
+        };
+        try {
+            edit(owner, sorted);
+        } catch (IllegalStateException e) {
+            plugin.messages().send(owner, "error.load-failed");
+        }
     }
 
     /**
@@ -153,14 +163,22 @@ public final class Packs implements Listener {
         if (blocked(item)) {
             return item;
         }
-        return edit(owner, (all, shape) -> insert(all, shape, item));
+        try {
+            return edit(owner, (all, shape) -> insert(all, shape, item));
+        } catch (IllegalStateException e) {
+            return item; // the backpack can't be read: nothing went in
+        }
     }
 
     private interface Change {
         ItemStack apply(ItemStack[] all, Shape shape);
     }
 
-    /** Applies a change to the stored contents, through the open session if there is one. */
+    /**
+     * Applies a change to the stored contents, through the open session if there is one.
+     *
+     * @throws IllegalStateException when the contents cannot be read; nothing is changed then
+     */
     private ItemStack edit(Player owner, Change change) {
         Session s = sessions.get(owner.getUniqueId());
         if (s != null) {
@@ -170,13 +188,7 @@ public final class Packs implements Listener {
             render(s);
             return rest;
         }
-        ItemStack[] all;
-        try {
-            all = store.load(owner);
-        } catch (IllegalStateException e) {
-            plugin.messages().send(owner, "error.load-failed");
-            return null;
-        }
+        ItemStack[] all = store.load(owner);
         ItemStack rest = change.apply(all, shapeFor(owner));
         store.save(owner, all);
         return rest;
@@ -460,7 +472,19 @@ public final class Packs implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.LOW)
+    /** What dying players' backpacks held, until the death is final. */
+    private final Map<UUID, ItemStack[]> dropped = new HashMap<>();
+
+    /** A plugin that ran later called the death off: the drops are gone, so the backpack is filled again. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void afterDeath(PlayerDeathEvent event) {
+        ItemStack[] all = dropped.remove(event.getPlayer().getUniqueId());
+        if (all != null && event.isCancelled()) {
+            store.save(event.getPlayer(), all);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
         Session s = sessions.get(player.getUniqueId());
@@ -491,6 +515,7 @@ public final class Packs implements Listener {
             return;
         }
         store.clear(player);
+        dropped.put(player.getUniqueId(), all);
         event.getDrops().addAll(drop.getItems());
     }
 

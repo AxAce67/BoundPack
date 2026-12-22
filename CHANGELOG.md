@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+- Fixed: auto-pickup deleted the item on the ground when the backpack could not be read
+- Fixed: with `on-death: DROP`, a death cancelled by another plugin emptied the backpack
+- Fixed: sorting could lose items when a stack was larger than usual
+
 ## 0.1.0 - 2026-12-02
 
 First version.
