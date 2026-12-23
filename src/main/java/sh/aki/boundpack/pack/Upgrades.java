@@ -38,10 +38,21 @@ public final class Upgrades {
         return !u.enabled() || n == 0 ? 0 : u.steps().get(n - 1).rows();
     }
 
+    /** The next step that makes the backpack larger; steps that a permission already covers are passed over. */
     public Optional<PluginConfig.Step> next(Player player) {
+        int n = nextIndex(player);
+        return n < 0 ? Optional.empty() : Optional.of(plugin.settings().upgrades().steps().get(n));
+    }
+
+    private int nextIndex(Player player) {
         List<PluginConfig.Step> steps = plugin.settings().upgrades().steps();
-        int n = bought(player);
-        return n < steps.size() ? Optional.of(steps.get(n)) : Optional.empty();
+        Shape now = plugin.packs().shapeFor(player);
+        for (int n = bought(player); n < steps.size(); n++) {
+            if (Shape.of(steps.get(n).rows(), now.pages()).rows() > now.rows()) {
+                return n;
+            }
+        }
+        return -1;
     }
 
     public Result buy(Player player) {
@@ -53,6 +64,7 @@ public final class Upgrades {
             return Result.MAXED;
         }
         PluginConfig.Step step = next.get();
+        int index = nextIndex(player);
         if (player.getLevel() < step.levels()) {
             return Result.NOT_ENOUGH_LEVELS;
         }
@@ -63,7 +75,7 @@ public final class Upgrades {
         }
         step.items().forEach((m, amount) -> player.getInventory().removeItem(new ItemStack(material(m), amount)));
         player.setLevel(player.getLevel() - step.levels());
-        player.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, bought(player) + 1);
+        player.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, index + 1);
         return Result.DONE;
     }
 

@@ -4,7 +4,8 @@
 #   ./gradlew build && scripts/e2e-test.sh 1.20.6 1.21.11 26.1.2
 #
 # Server jars are downloaded from PaperMC or Purpur ("purpur-1.21.11"; checksums verified) into
-# run/e2e/<version>/. Requires java, curl, python3 and Node.js. Set JAVA=/path/to/java to pick a JDK.
+# run/e2e/<version>/. Requires java, curl, python3 and Node.js. Set JAVA=/path/to/java to pick a JDK
+# and E2E_PORT to run several at once.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -63,7 +64,7 @@ for V in "$@"; do
   fi
   cp "$PLUGIN_JAR" "$DIR/plugins/"
   echo "eula=true" >"$DIR/eula.txt"
-  printf 'online-mode=false\nserver-port=25620\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\n' \
+  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\n' "${E2E_PORT:-25620}" \
     >"$DIR/server.properties"
   echo "[$V]"
   if node "$ROOT/scripts/e2e/e2e.js" "$DIR" "$JAVA" "$(bot_version "$V")" 2>/dev/null | grep -E '^(PASS|FAIL|ALL PASSED|[0-9]+ FAILED)' \

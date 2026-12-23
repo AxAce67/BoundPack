@@ -38,8 +38,9 @@ public final class BpCommand implements TabExecutor {
             case "upgrade" -> upgrade(sender, args);
             case "sort" -> {
                 if (sender instanceof Player p && p.hasPermission(USE)) {
-                    plugin.packs().sort(p);
-                    m.send(p, "sort.done");
+                    if (plugin.packs().sort(p)) {
+                        m.send(p, "sort.done");
+                    }
                 } else {
                     m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
                 }
@@ -95,12 +96,12 @@ public final class BpCommand implements TabExecutor {
         String items = step.items().entrySet().stream().map(e -> e.getValue() + "× " + e.getKey().toLowerCase(Locale.ROOT))
                 .reduce((a, b) -> a + ", " + b).orElse("-");
         if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
-            m.send(player, "upgrade.next", plugin.packs().rowsFor(player), step.rows(), step.levels(), items);
+            m.send(player, "upgrade.next", plugin.packs().shapeFor(player).rows(), step.rows(), step.levels(), items);
             return;
         }
         plugin.packs().close(player);
         switch (plugin.upgrades().buy(player)) {
-            case DONE -> m.send(player, "upgrade.done", plugin.packs().rowsFor(player));
+            case DONE -> m.send(player, "upgrade.done", plugin.packs().shapeFor(player).rows());
             case NOT_ENOUGH_LEVELS -> m.send(player, "upgrade.levels", step.levels());
             case NOT_ENOUGH_ITEMS -> m.send(player, "upgrade.items", items);
             case MAXED -> m.send(player, "upgrade.maxed");

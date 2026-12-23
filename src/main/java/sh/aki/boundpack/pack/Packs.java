@@ -128,7 +128,7 @@ public final class Packs implements Listener {
     }
 
     /** Sorts all visible slots of a backpack, over every page: same items merged, then by type. */
-    public void sort(Player owner) {
+    public boolean sort(Player owner) {
         Change sorted = (all, shape) -> {
             ItemStack[] before = all.clone();
             List<ItemStack> items = new ArrayList<>();
@@ -150,8 +150,10 @@ public final class Packs implements Listener {
         };
         try {
             edit(owner, sorted);
+            return true;
         } catch (IllegalStateException e) {
             plugin.messages().send(owner, "error.load-failed");
+            return false;
         }
     }
 
@@ -167,6 +169,24 @@ public final class Packs implements Listener {
             return edit(owner, (all, shape) -> insert(all, shape, item));
         } catch (IllegalStateException e) {
             return item; // the backpack can't be read: nothing went in
+        }
+    }
+
+    /** How many of an item would fit into a player's backpack. Changes nothing. */
+    public int room(Player owner, ItemStack item) {
+        if (blocked(item)) {
+            return 0;
+        }
+        try {
+            Session s = sessions.get(owner.getUniqueId());
+            if (s != null) {
+                flush(s);
+            }
+            // Read again: a trial on the open session's items would change them.
+            ItemStack rest = insert(store.load(owner), s != null ? s.shape : shapeFor(owner), item);
+            return item.getAmount() - (rest == null ? 0 : rest.getAmount());
+        } catch (IllegalStateException e) {
+            return 0;
         }
     }
 
@@ -252,6 +272,13 @@ public final class Packs implements Listener {
 
     /** Opens {@code owner}'s backpack for {@code viewer}. False when it could not be read. */
     public boolean open(Player viewer, Player owner) {
+        if (viewer.isDead()) {
+            return false;
+        }
+        // Opening the same screen again would close it on the way, which ends the session it belongs to.
+        if (viewer.getOpenInventory().getTopInventory().getHolder(false) instanceof Session) {
+            viewer.closeInventory();
+        }
         Session s = sessions.get(owner.getUniqueId());
         if (s == null) {
             ItemStack[] all;
@@ -268,6 +295,12 @@ public final class Packs implements Listener {
             sessions.put(owner.getUniqueId(), s);
         }
         viewer.openInventory(s.inventory);
+        if (!s.inventory.getViewers().contains(viewer)) { // another plugin did not allow it
+            if (s.inventory.getViewers().isEmpty()) {
+                sessions.remove(s.owner, s);
+            }
+            return false;
+        }
         sound(viewer, "block.chest.open");
         return true;
     }
@@ -388,8 +421,8 @@ public final class Packs implements Listener {
             return event.getWhoClicked().getInventory().getItemInOffHand();
         }
         return switch (action) {
-            case PLACE_ALL, PLACE_ONE, PLACE_SOME, SWAP_WITH_CURSOR -> event.getCursor();
-            default -> null;
+            case COLLECT_TO_CURSOR, CLONE_STACK, NOTHING -> null;
+            default -> event.getCursor(); // also into a bundle that lies in the backpack
         };
     }
 
@@ -405,6 +438,10 @@ public final class Packs implements Listener {
     public void onClick(InventoryClickEvent event) {
         Inventory top = event.getInventory();
         if (!(top.getHolder(false) instanceof Session s)) {
+            return;
+        }
+        if (sessions.get(s.owner) != s) { // no longer the live screen: nothing done here would be saved
+            event.setCancelled(true);
             return;
         }
         if (s.shape.isButtonRow(event.getRawSlot()) || buttonOf(event.getCurrentItem()) != null
@@ -426,8 +463,8 @@ public final class Packs implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
         Inventory top = event.getInventory();
-        if (top.getHolder(false) instanceof Session session
-                && event.getRawSlots().stream().anyMatch(session.shape::isButtonRow)) {
+        if (top.getHolder(false) instanceof Session session && (sessions.get(session.owner) != session
+                || event.getRawSlots().stream().anyMatch(session.shape::isButtonRow))) {
             event.setCancelled(true);
             return;
         }
@@ -470,31 +507,65 @@ public final class Packs implements Listener {
     /** Before anything else saves the player's data on quit (including inventory sync plugins). */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
-        lastFight.remove(event.getPlayer().getUniqueId());
+        // Kept for players who leave: joining again must not end the wait.
+        long over = System.currentTimeMillis() - plugin.settings().backpack().combatSeconds() * 1000L;
+        lastFight.values().removeIf(at -> at < over);
         Session s = sessions.get(event.getPlayer().getUniqueId());
         if (s != null) {
             saveAndClose(s);
         }
     }
 
-    /** What dying players' backpacks held, until the death is final. */
-    private final Map<UUID, ItemStack[]> dropped = new HashMap<>();
+    private record Dropped(ItemStack[] all, List<ItemStack> items) {
+    }
 
-    /** A plugin that ran later called the death off: the drops are gone, so the backpack is filled again. */
+    /** What dying players' backpacks held, until the death is final. */
+    private final Map<UUID, Dropped> dropped = new HashMap<>();
+
+    /**
+     * A plugin that ran later called the death off: the drops are gone, so the backpack is filled again. When it
+     * only kept the inventory, what still lies in the drops goes back; the rest was taken, for example by a grave.
+     */
     @EventHandler(priority = EventPriority.MONITOR)
     public void afterDeath(PlayerDeathEvent event) {
-        ItemStack[] all = dropped.remove(event.getPlayer().getUniqueId());
-        if (all != null && event.isCancelled()) {
-            store.save(event.getPlayer(), all);
+        Dropped d = dropped.remove(event.getPlayer().getUniqueId());
+        if (d == null) {
+            return;
+        }
+        if (event.isCancelled()) {
+            store.save(event.getPlayer(), d.all());
+        } else if (event.getKeepInventory()) {
+            for (ItemStack item : d.items()) {
+                if (event.getDrops().remove(item)) {
+                    ItemStack rest = add(event.getPlayer(), item);
+                    if (rest != null) {
+                        event.getDrops().add(rest);
+                    }
+                }
+            }
         }
     }
 
-    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    /** Late enough to see that another plugin keeps the inventory, before graves plugins collect the drops. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
         Session s = sessions.get(player.getUniqueId());
         if (s != null) {
-            saveAndClose(s);
+            flush(s);
+            sessions.remove(s.owner);
+            for (HumanEntity viewer : List.copyOf(s.inventory.getViewers())) {
+                if (!viewer.equals(player)) {
+                    viewer.closeInventory();
+                }
+            }
+            // The server closes the dying player's screen itself, as with a chest; newer versions then drop the item
+            // on the cursor. Closed here, that item would go into an inventory that is about to be emptied.
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (s.inventory.getViewers().contains(player)) {
+                    player.closeInventory();
+                }
+            });
         }
         if (plugin.settings().backpack().onDeath() != PluginConfig.DeathAction.DROP || event.getKeepInventory()) {
             return;
@@ -520,7 +591,7 @@ public final class Packs implements Listener {
             return;
         }
         store.clear(player);
-        dropped.put(player.getUniqueId(), all);
+        dropped.put(player.getUniqueId(), new Dropped(all, List.copyOf(drop.getItems())));
         event.getDrops().addAll(drop.getItems());
     }
 

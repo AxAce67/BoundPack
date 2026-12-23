@@ -1,10 +1,14 @@
 package sh.aki.boundpack.item;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Powerable;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -16,6 +20,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -24,17 +29,16 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import sh.aki.boundpack.BoundPackPlugin;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.text.Text;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * The item that opens the backpack. It only opens the owner's own backpack, so a copy of it is
@@ -48,13 +52,15 @@ public final class Openers implements Listener {
     private final BoundPackPlugin plugin;
     private final NamespacedKey key;
     private final NamespacedKey recipeKey;
-    private final Set<UUID> keptOnDeath = new HashSet<>();
+    /** On a player who died with the item and gets it back on respawn, also after a restart in between. */
+    private final NamespacedKey owedKey;
     private Material material = Material.CHEST;
     private boolean warnedModel;
 
     public Openers(BoundPackPlugin plugin) {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "opener");
+        this.owedKey = new NamespacedKey(plugin, "opener_owed");
         this.recipeKey = new NamespacedKey(plugin, "backpack");
     }
 
@@ -173,7 +179,8 @@ public final class Openers implements Listener {
     /** A recipe has one result for everyone, so the item is named for the player who crafts it. */
     @EventHandler
     public void onCraft(PrepareItemCraftEvent event) {
-        if (event.getView().getPlayer() instanceof Player player && isOpener(event.getInventory().getResult())) {
+        if (event.getView().getPlayer() instanceof Player player && event.getRecipe() instanceof Keyed recipe
+                && recipe.getKey().equals(recipeKey) && isOpener(event.getInventory().getResult())) {
             event.getInventory().setResult(create(player));
         }
     }
@@ -188,10 +195,40 @@ public final class Openers implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        takeOut(event.getItem()).forEach(item -> player.getInventory().addItem(item).values()
+                .forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest)));
         if (player.hasPermission("boundpack.use")) {
             plugin.packs().openOwn(player);
         } else {
             plugin.messages().send(player, "error.no-permission");
+        }
+    }
+
+    /** Empties a backpack bundle that items got into, which older versions let happen, and returns them. */
+    private static List<ItemStack> takeOut(ItemStack opener) {
+        if (!(opener.getItemMeta() instanceof BundleMeta meta) || !meta.hasItems()) {
+            return List.of();
+        }
+        List<ItemStack> items = List.copyOf(meta.getItems());
+        meta.setItems(null);
+        opener.setItemMeta(meta);
+        return items;
+    }
+
+    /** A powered shelf swaps the whole hotbar, whatever is in the hand. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onShelf(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (!locked() || event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null
+                || !block.getType().name().endsWith("_SHELF")
+                || !(block.getBlockData() instanceof Powerable shelf) || !shelf.isPowered()) {
+            return;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (isOpener(event.getPlayer().getInventory().getItem(i))) {
+                event.setUseInteractedBlock(Event.Result.DENY);
+                return;
+            }
         }
     }
 
@@ -209,6 +246,14 @@ public final class Openers implements Listener {
         }
     }
 
+    /** Armor stands: a kind of its own, not covered by the event above. */
+    @EventHandler(ignoreCancelled = true)
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (locked() && isOpener(event.getPlayerItem())) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
         if (locked() && isOpener(event.getItemDrop().getItemStack())) {
@@ -216,13 +261,22 @@ public final class Openers implements Listener {
         }
     }
 
-    /** A bundle used as a backpack must never store items itself: that is what a right click would do. */
+    /** A bundle used as a backpack must never store items itself, and must not go into another bundle. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBundleClick(InventoryClickEvent event) {
-        if (enabled() && event.getClick().isRightClick()
-                && (isOpener(event.getCurrentItem()) || isOpener(event.getCursor()))) {
+        ItemStack there = event.getCurrentItem();
+        ItemStack cursor = event.getCursor();
+        if (!enabled() || !isOpener(there) && !isOpener(cursor)) {
+            return;
+        }
+        boolean both = there != null && !there.getType().isAir() && cursor != null && !cursor.getType().isAir();
+        if (event.getClick().isRightClick() || both && (isBundle(there) || isBundle(cursor))) {
             event.setCancelled(true);
         }
+    }
+
+    private static boolean isBundle(ItemStack item) {
+        return item.getType().name().endsWith("BUNDLE");
     }
 
     /** With another container open, the item must stay out of it. */
@@ -252,15 +306,23 @@ public final class Openers implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onDeath(PlayerDeathEvent event) {
-        if (locked() && !event.getKeepInventory() && event.getDrops().removeIf(this::isOpener)) {
-            keptOnDeath.add(event.getPlayer().getUniqueId());
+        if (!locked() || event.getKeepInventory()) {
+            return;
         }
+        List<ItemStack> openers = event.getDrops().stream().filter(this::isOpener).toList();
+        if (openers.isEmpty()) {
+            return;
+        }
+        event.getDrops().removeIf(this::isOpener);
+        openers.forEach(opener -> event.getDrops().addAll(takeOut(opener)));
+        event.getPlayer().getPersistentDataContainer().set(owedKey, PersistentDataType.BYTE, (byte) 1);
     }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
-        if (keptOnDeath.remove(player.getUniqueId())) {
+        if (player.getPersistentDataContainer().has(owedKey, PersistentDataType.BYTE)) {
+            player.getPersistentDataContainer().remove(owedKey);
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (player.isOnline() && !has(player)) {
                     give(player);

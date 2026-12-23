@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Versions follow
 ## Unreleased
 
 - The title of the backpack and the name of its item are in the language of each player's game, unless you set your own in `config.yml`
+- Fixed: opening the backpack while it was already open, for example with a held right click on a slow connection, could duplicate items or lose them
+- Fixed: a left click with an item on the backpack bundle put the item inside it, where it could not be taken out. Items already stuck there come out when the bundle is used or its owner dies
+- Fixed: auto-pickup took items meant for another player, and items another plugin does not let the player pick up
+- Fixed: with `on-death: drop`, the contents were lost when another plugin kept the inventory by emptying the drops
+- Fixed: leaving and joining again ended the `combat-seconds` wait
+- Fixed: `/bp upgrade` took payment for a size that a permission or the 5 rows of paged backpacks already covered
+- Fixed: a blocked item could be put into a bundle inside the backpack
+- Fixed: the locked backpack item could be put on armor stands, into other bundles and, with the rest of the hotbar, into shelves
+- Fixed: the backpack item was not given back after a death when the server restarted before the respawn
 
 ## 0.1.1 - 2026-12-23
 

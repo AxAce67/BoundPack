@@ -6,7 +6,7 @@ const { spawn } = require('child_process');
 const mineflayer = require('mineflayer');
 const fs = require('fs');
 const [dir, java, version] = process.argv.slice(2);
-const PORT = 25620;
+const PORT = Number(process.env.E2E_PORT || 25620);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let server, log = '';
 const results = [];
@@ -70,6 +70,17 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     let slot = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond');
     await shiftClick(bot, w, slot);
     check('diamonds moved into the backpack', count(top(w), 'diamond') === 5 && count(bottom(w), 'diamond') === 0);
+
+    // 1b. asking for the backpack while it is open must not split it into two copies
+    const again = new Promise((res) => bot.once('windowOpen', res));
+    bot.chat('/bp');
+    w = (await Promise.race([again, sleep(3000).then(() => null)])) || bot.currentWindow; await sleep(500);
+    await shiftClick(bot, w, w.slots.findIndex((s, i) => i < w.inventoryStart && s && s.name === 'diamond'));
+    bot.closeWindow(w); await sleep(500);
+    w = await openPack(bot);
+    check('opening it twice does not duplicate items', count(top(w), 'diamond') === 0 && count(bottom(w), 'diamond') === 5,
+      `(backpack ${count(top(w), 'diamond')}, inventory ${count(bottom(w), 'diamond')})`);
+    await shiftClick(bot, w, w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond'));
 
     // 2. the opener item must not go in
     const opener = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === OPENER);
@@ -168,6 +179,11 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     w = await openPack(bot);
     check('auto-pickup puts items into the backpack', count(top(w), 'diamond') === 3, `(${count(top(w), 'diamond')} in the backpack)`);
     bot.closeWindow(w); await sleep(500);
+    const at = bot.entity.position;
+    cmd(`summon item ${at.x} ${at.y} ${at.z} {Item:{id:"minecraft:apple",count:3},Owner:[I;1,2,3,4],PickupDelay:0s}`); await sleep(1500);
+    w = await openPack(bot);
+    check('auto-pickup leaves items for someone else', count(top(w), 'apple') === 0);
+    bot.closeWindow(w); await sleep(300); cmd('kill @e[type=item]');
     bot.chat('/bp pickup off'); await sleep(300);
 
     const cfg = (from, to) => fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace(from, to));

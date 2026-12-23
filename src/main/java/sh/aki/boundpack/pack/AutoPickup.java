@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -43,6 +44,24 @@ public final class AutoPickup implements Listener {
                 || !player.hasPermission("boundpack.use") || !isOn(player) || !plugin.packs().worldAllowed(player)) {
             return;
         }
+        if (entity.getOwner() != null && !entity.getOwner().equals(player.getUniqueId())) {
+            return;
+        }
+        int room = plugin.packs().room(player, stack);
+        if (room <= 0) {
+            return;
+        }
+        // The server only asks this for items that fit into the inventory, so other plugins are asked here.
+        EntityPickupItemEvent pickup = new EntityPickupItemEvent(player, entity, stack.getAmount() - room);
+        pickup.setCancelled(!player.getCanPickupItems());
+        if (!pickup.callEvent()) {
+            event.setCancelled(true);
+            return;
+        }
+        if (!entity.isValid()) {
+            return;
+        }
+        stack = entity.getItemStack();
         ItemStack rest = plugin.packs().add(player, stack.clone());
         int moved = stack.getAmount() - (rest == null ? 0 : rest.getAmount());
         if (moved <= 0) {
