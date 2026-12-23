@@ -67,7 +67,7 @@ for name in a b; do
   cp "$BASE/paper.jar" "$DIR/"
   cp "$PLUGIN_JAR" "$HUSKSYNC_JAR" "$DIR/plugins/"
   echo "eula=true" >"$DIR/eula.txt"
-  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\n' "$port" \
+  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\n' "$port" \
     >"$DIR/server.properties"
   printf 'enabled: false\n' >"$DIR/plugins/bStats/config.yml"
   printf 'name: %s\n' "$name" >"$DIR/plugins/HuskSync/server.yml"

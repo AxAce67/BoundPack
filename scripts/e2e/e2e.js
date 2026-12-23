@@ -140,6 +140,9 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     // respawned bot does not pick the drops up again
     const here = bot.entity.position;
     const px = Math.floor(here.x) + 20, pz = Math.floor(here.z) + 20;
+    // the world's respawn point can be far from here, and drops in a chunk that is not loaded cannot be seen
+    const area = `${px - 8} ${pz - 8} ${px + 8} ${pz + 8}`;
+    cmd(`forceload add ${area}`); await sleep(500);
     cmd(`fill ${px - 2} 200 ${pz - 2} ${px + 2} 200 ${pz + 2} minecraft:stone`); await sleep(500);
     cmd(`tp Tester ${px} 201 ${pz}`); await sleep(1500);
     cmd('gamerule keepInventory false'); cmd('kill Tester'); await sleep(1500);
@@ -153,6 +156,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     const pickedUp = held ? Number(held[1]) : 0;
     check('backpack contents dropped on death', !!dropped || pickedUp === 3,
       dropped ? `(${dropped[1]} stack(s) on the ground)` : `(${pickedUp} picked up again)`);
+    cmd(`forceload remove ${area}`);
     w = await openPack(bot);
     check('backpack empty after death', count(top(w), 'diamond') === 0);
     bot.closeWindow(w); await sleep(500);

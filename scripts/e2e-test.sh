@@ -63,7 +63,7 @@ for V in "$@"; do
   fi
   cp "$PLUGIN_JAR" "$DIR/plugins/"
   echo "eula=true" >"$DIR/eula.txt"
-  printf 'online-mode=false\nserver-port=25620\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\n' \
+  printf 'online-mode=false\nserver-port=25620\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\n' \
     >"$DIR/server.properties"
   echo "[$V]"
   if node "$ROOT/scripts/e2e/e2e.js" "$DIR" "$JAVA" "$(bot_version "$V")" 2>/dev/null | grep -E '^(PASS|FAIL|ALL PASSED|[0-9]+ FAILED)' \
