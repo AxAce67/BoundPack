@@ -26,6 +26,9 @@ async function waitLog(re, timeout = 20000) {
 }
 const cmd = (c) => server.stdin.write(c + '\n');
 
+// The rule for natural spawning has another name from 1.21.11 on; the server ignores the one it does not know.
+const calm = () => { cmd('gamerule doMobSpawning false'); cmd('gamerule spawn_mobs false'); cmd('kill @e[type=!player,type=!item,type=!text_display]'); };
+
 async function join(name = 'Tester') {
   const bot = mineflayer.createBot({ host: '127.0.0.1', port: PORT, username: name, version, auth: 'offline' });
   await new Promise((res, rej) => { bot.once('spawn', res); bot.once('kicked', (r) => rej(new Error('kicked ' + r))); bot.once('error', rej); });
@@ -52,14 +55,17 @@ const OPENER = atLeast(version, '1.21.2') ? 'bundle' : 'chest';
 const count = (slots, name) => slots.filter((s) => s && s.name === name).reduce((a, s) => a + s.count, 0);
 const top = (w) => w.slots.slice(0, w.inventoryStart);
 const bottom = (w) => w.slots.slice(w.inventoryStart);
-async function shiftClick(bot, w, slot) { await bot.clickWindow(slot, 0, 1); await sleep(400); }
+async function shiftClick(bot, w, slot) {
+  if (slot < 0) throw new Error('nothing to click at ' + new Error().stack.split('\n')[2].trim());
+  await bot.clickWindow(slot, 0, 1); await sleep(400);
+}
 async function quit(bot) { bot.quit(); await sleep(2000); }
 const plainLog = () => log.replace(/\x1b\[[0-9;]*m/g, '');
 async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); return re.exec(plainLog()); }
 
 (async () => {
   try {
-    await startServer();
+    await startServer(); calm();
     let bot = await join();
     cmd('op Tester'); cmd('clear Tester'); await sleep(500);
     cmd('give Tester diamond 5'); cmd('bp give Tester'); await sleep(1500);

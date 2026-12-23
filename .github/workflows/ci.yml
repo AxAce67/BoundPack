@@ -44,6 +44,9 @@ jobs:
       matrix:
         include:
           - { server: "1.20.6", java: "21" }
+          - { server: "1.21.1", java: "21" }
+          - { server: "1.21.4", java: "21" }
+          - { server: "1.21.8", java: "21" }
           - { server: "1.21.11", java: "21" }
           - { server: "26.1.2", java: "25" }
           - { server: "purpur-1.21.11", java: "21" }
@@ -69,3 +72,31 @@ jobs:
           JAVA_HOME_VAR="JAVA_HOME_${{ matrix.java }}_X64"
           export JAVA="${!JAVA_HOME_VAR}/bin/java"
           scripts/e2e-test.sh "${{ matrix.server }}"
+      - name: Upload the server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-log-${{ matrix.server }}
+          path: run/e2e/*/logs/
+
+  # Versions newer than the bot library speaks: the plugin starts, its commands run, and the log has no errors.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        server: ["26.2", "26.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-jar
+          path: build/libs
+      - name: Start Paper ${{ matrix.server }}
+        run: PLUGIN_JAR="$(ls build/libs/BoundPack-*.jar)" PLUGIN_NAME=BoundPack .github/scripts/server-smoke.sh "${{ matrix.server }}" "bp reload"

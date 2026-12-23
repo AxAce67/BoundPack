@@ -26,17 +26,17 @@ download() {
   echo "[$v] downloading..."
   if [[ "$v" == purpur-* ]]; then
     v="${v#purpur-}"
-    meta="$(curl -fsSL -A "$UA" "https://api.purpurmc.org/v2/purpur/$v/latest")" || { echo "[$1] FAIL: unknown version"; return 1; }
+    meta="$(curl -fsSL --retry 4 --retry-all-errors -A "$UA" "https://api.purpurmc.org/v2/purpur/$v/latest")" || { echo "[$1] FAIL: unknown version"; return 1; }
     url="https://api.purpurmc.org/v2/purpur/$v/$(python3 -c 'import json,sys;print(json.load(sys.stdin)["build"])' <<<"$meta")/download"
     sum="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["md5"])' <<<"$meta")"
-    curl -fsSL -A "$UA" -o "$target.part" "$url" || { echo "[$1] FAIL: download"; return 1; }
+    curl -fsSL --retry 4 --retry-all-errors -A "$UA" -o "$target.part" "$url" || { echo "[$1] FAIL: download"; return 1; }
     actual="$(md5 "$target.part")"
   else
-    meta="$(curl -fsSL -A "$UA" "https://fill.papermc.io/v3/projects/paper/versions/$v/builds/latest")" || {
+    meta="$(curl -fsSL --retry 4 --retry-all-errors -A "$UA" "https://fill.papermc.io/v3/projects/paper/versions/$v/builds/latest")" || {
       echo "[$1] FAIL: unknown version"; return 1; }
     url="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["url"])' <<<"$meta")"
     sum="$(python3 -c 'import json,sys;print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])' <<<"$meta")"
-    curl -fsSL -A "$UA" -o "$target.part" "$url" || { echo "[$1] FAIL: download"; return 1; }
+    curl -fsSL --retry 4 --retry-all-errors -A "$UA" -o "$target.part" "$url" || { echo "[$1] FAIL: download"; return 1; }
     actual="$(sha256 "$target.part")"
   fi
   [ "$actual" = "$sum" ] || { echo "[$1] FAIL: checksum mismatch"; rm -f "$target.part"; return 1; }
@@ -64,7 +64,8 @@ for V in "$@"; do
   fi
   cp "$PLUGIN_JAR" "$DIR/plugins/"
   echo "eula=true" >"$DIR/eula.txt"
-  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\n' "${E2E_PORT:-25620}" \
+  # Flat and without mobs: on natural land, hills, water and animals moved the bots and hid drops.
+  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\n' "${E2E_PORT:-25620}" \
     >"$DIR/server.properties"
   echo "[$V]"
   if node "$ROOT/scripts/e2e/e2e.js" "$DIR" "$JAVA" "$(bot_version "$V")" 2>/dev/null | grep -E '^(PASS|FAIL|ALL PASSED|[0-9]+ FAILED)' \
