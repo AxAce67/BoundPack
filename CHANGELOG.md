@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.1.2 - 2026-12-23
 
 - The title of the backpack and the name of its item are in the language of each player's game, unless you set your own in `config.yml`
 - Fixed: opening the backpack while it was already open, for example with a held right click on a slow connection, could duplicate items or lose them
