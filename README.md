@@ -17,6 +17,8 @@ Download: [CraftShelf](https://shelf.aki.sh/en/p/boundpack) · [GitHub Releases]
 
 Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
 
+<img src=".github/images/en/menu.jpg" width="100%" alt="A backpack">
+
 ## Features
 
 - 3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player
