@@ -1,8 +1,21 @@
 Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
 
+## How it works
+
+### Open it
+
+![The backpack item](https://shelf.aki.sh/media/02e99e3420ffe9a5e1d342680dafe4c5d9d35ed6081bd117f4c6054046b8d311)
+
+Type `/bp` or right-click the backpack item. It works without the item too.
+
+### Make it larger
+
+![A backpack with 3 pages of 5 rows](https://shelf.aki.sh/media/bc885f7fd2c320a1a013f3e6c9b31e4279b2bed381c7a5f013afe6d86c33476c)
+
+3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player.
+
 ## Features
 
-- 3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player
 - Players can also pay experience levels and items to make theirs larger (off by default)
 - The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
 - When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
