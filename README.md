@@ -71,10 +71,10 @@ These are in `plugins/BoundPack/config.yml`, with comments.
 | `backpack.on-death` | `keep` | On death, `keep` the contents or `drop` them. Nothing drops with keepInventory |
 | `backpack.disabled-worlds` | none | Worlds where it cannot be opened |
 | `backpack.combat-seconds` | `0` | Seconds it stays closed after fighting another player |
-| `backpack.title`, `backpack.sounds` | | Title of the screen, and whether it makes sounds |
+| `backpack.title`, `backpack.sounds` | | Title of the screen (empty: in each player's language), and whether it makes sounds |
 | `item.enabled` | `true` | Whether there is a backpack item |
 | `item.material` | `BUNDLE` | Type of the item. A chest on servers older than 1.21.2 |
-| `item.name`, `item.lore` | | Name and description of the item |
+| `item.name`, `item.lore` | | Name and description of the item. In each player's language if you do not set them |
 | `item.give-on-join` | `false` | Give it to players who join without one |
 | `item.locked` | `true` | It cannot be dropped, stored or lost on death |
 | `item.custom-model-data`, `item.model` | none | For a look from a resource pack. `model` needs 1.21.4 |

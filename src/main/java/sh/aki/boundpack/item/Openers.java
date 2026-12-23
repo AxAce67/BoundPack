@@ -3,6 +3,7 @@ package sh.aki.boundpack.item;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -14,6 +15,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -29,6 +31,7 @@ import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.text.Text;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -93,7 +96,7 @@ public final class Openers implements Listener {
         if (!r.enabled() || !enabled()) {
             return;
         }
-        ShapedRecipe recipe = new ShapedRecipe(recipeKey, create());
+        ShapedRecipe recipe = new ShapedRecipe(recipeKey, create(Bukkit.getConsoleSender()));
         recipe.shape(r.shape().toArray(String[]::new));
         r.ingredients().forEach((k, m) -> recipe.setIngredient(k, Objects.requireNonNull(Material.matchMaterial(m))));
         Bukkit.addRecipe(recipe);
@@ -109,12 +112,15 @@ public final class Openers implements Listener {
                 && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
-    public ItemStack create() {
+    /** The item, named in the language of {@code reader}. */
+    private ItemStack create(CommandSender reader) {
         PluginConfig.Item c = plugin.settings().item();
         ItemStack item = new ItemStack(material);
         item.editMeta(meta -> {
-            meta.displayName(Text.item(Text.parse(c.name())));
-            meta.lore(c.lore().stream().map(l -> Text.item(Text.parse(l))).toList());
+            meta.displayName(Text.item(c.name().isEmpty() ? plugin.messages().get(reader, "item.name")
+                    : Text.parse(c.name())));
+            meta.lore(c.lore() == null ? List.of(Text.item(plugin.messages().get(reader, "item.lore")))
+                    : c.lore().stream().map(l -> Text.item(Text.parse(l))).toList());
             meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
             if (c.customModelData() > 0) {
                 meta.setCustomModelData(c.customModelData());
@@ -153,7 +159,7 @@ public final class Openers implements Listener {
 
     /** False when the inventory is full. */
     public boolean give(Player player) {
-        return player.getInventory().addItem(create()).isEmpty();
+        return player.getInventory().addItem(create(player)).isEmpty();
     }
 
     private boolean enabled() {
@@ -162,6 +168,14 @@ public final class Openers implements Listener {
 
     private boolean locked() {
         return enabled() && plugin.settings().item().locked();
+    }
+
+    /** A recipe has one result for everyone, so the item is named for the player who crafts it. */
+    @EventHandler
+    public void onCraft(PrepareItemCraftEvent event) {
+        if (event.getView().getPlayer() instanceof Player player && isOpener(event.getInventory().getResult())) {
+            event.getInventory().setResult(create(player));
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)

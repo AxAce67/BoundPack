@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginConfigTest {
@@ -44,7 +45,34 @@ class PluginConfigTest {
             assertEquals(3, c.upgrades().steps().size());
             assertEquals(0, c.backpack().combatSeconds());
             assertEquals(0, c.item().customModelData());
+            assertEquals("", c.backpack().title());
+            assertEquals("", c.item().name());
+            assertNull(c.item().lore());
         }
+    }
+
+    @Test
+    void textsFromOlderFilesFollowThePlayerAndOwnTextsStay() throws Exception {
+        PluginConfig old = PluginConfig.parse(yaml("""
+                backpack:
+                  title: "<dark_gray>Backpack"
+                item:
+                  name: "<gold>Backpack <gray>(Right click)"
+                  lore: ["<gray>Your personal storage"]
+                """), ITEMS);
+        assertEquals("", old.backpack().title());
+        assertEquals("", old.item().name());
+        assertNull(old.item().lore());
+        PluginConfig own = PluginConfig.parse(yaml("""
+                backpack:
+                  title: "My bag"
+                item:
+                  name: "Bag"
+                  lore: []
+                """), ITEMS);
+        assertEquals("My bag", own.backpack().title());
+        assertEquals("Bag", own.item().name());
+        assertEquals(List.of(), own.item().lore());
     }
 
     @Test

@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## Unreleased
 
+- The title of the backpack and the name of its item are in the language of each player's game, unless you set your own in `config.yml`
+
 ## 0.1.1 - 2026-12-23
 
 - Sends anonymous usage statistics to bStats; turn it off in `plugins/bStats/config.yml`

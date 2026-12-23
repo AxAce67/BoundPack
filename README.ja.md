@@ -70,10 +70,10 @@
 | `backpack.on-death` | `keep` | 死んだとき、中身を残す（`keep`）か落とす（`drop`）か。keepInventory のときは落とさない |
 | `backpack.disabled-worlds` | なし | 開けないワールド |
 | `backpack.combat-seconds` | `0` | 他のプレイヤーと戦ったあと、開けない秒数 |
-| `backpack.title`、`backpack.sounds` | | 画面の題名と、音を鳴らすか |
+| `backpack.title`、`backpack.sounds` | | 画面の題名（空ならそれぞれの人の言語で表示）と、音を鳴らすか |
 | `item.enabled` | `true` | バックパックのアイテムを使うか |
 | `item.material` | `BUNDLE` | アイテムの種類。1.21.2 より前のサーバーではチェストになる |
-| `item.name`、`item.lore` | | アイテムの名前と説明 |
+| `item.name`、`item.lore` | | アイテムの名前と説明。決めなければ、それぞれの人の言語で表示 |
 | `item.give-on-join` | `false` | 参加したとき、持っていなければ渡す |
 | `item.locked` | `true` | 捨てたり、しまったり、死んで落としたりできないようにする |
 | `item.custom-model-data`、`item.model` | なし | リソースパックで見た目を変えるとき。`model` は 1.21.4 以降 |

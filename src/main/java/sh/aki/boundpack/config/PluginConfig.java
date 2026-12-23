@@ -20,6 +20,7 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
     private static final List<String> DEFAULT_SHAPE = List.of("LSL", "LCL", "LLL");
     private static final Map<Character, String> DEFAULT_INGREDIENTS = Map.of('L', "LEATHER", 'S', "STRING", 'C', "CHEST");
 
+    /** An empty {@code title} means the usual one, in the language of the player. */
     public record Backpack(String title, int rows, boolean openCommand, Set<String> blocked,
                            boolean allowShulkerBoxes, DeathAction onDeath, boolean sounds, Set<String> disabledWorlds,
                            int combatSeconds, int pages) {
@@ -29,6 +30,7 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
         }
     }
 
+    /** An empty {@code name} or a null {@code lore} means the usual one, in the language of the player. */
     public record Item(boolean enabled, String material, String name, List<String> lore, boolean giveOnJoin,
                        boolean locked, int customModelData, String model) {
     }
@@ -79,7 +81,7 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
             warnings.add("backpack.pages must be 1-10, got " + pages);
             pages = Math.clamp(pages, 1, 10);
         }
-        Backpack backpack = new Backpack(c.getString("backpack.title", "Backpack"), rows,
+        Backpack backpack = new Backpack(own(c.getString("backpack.title"), "<dark_gray>Backpack"), rows,
                 c.getBoolean("backpack.open-command", true), Set.copyOf(blocked),
                 c.getBoolean("backpack.allow-shulker-boxes", true), onDeath, c.getBoolean("backpack.sounds", true),
                 Set.copyOf(worlds), combat, pages);
@@ -89,8 +91,8 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
             warnings.add("item.material: unknown item " + material);
             material = "CHEST";
         }
-        Item item = new Item(c.getBoolean("item.enabled", true), material, c.getString("item.name", "Backpack"),
-                c.getStringList("item.lore"), c.getBoolean("item.give-on-join", false),
+        Item item = new Item(c.getBoolean("item.enabled", true), material, own(c.getString("item.name"),
+                "<gold>Backpack <gray>(Right click)"), lore(c), c.getBoolean("item.give-on-join", false),
                 c.getBoolean("item.locked", true), Math.max(0, c.getInt("item.custom-model-data", 0)),
                 c.getString("item.model", "").trim());
 
@@ -102,6 +104,16 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
 
         return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup, upgrades,
                 List.copyOf(warnings));
+    }
+
+    /** A text set by the server's owner; empty when it is missing or still what older versions wrote into the file. */
+    private static String own(String set, String was) {
+        return set == null || set.equals(was) ? "" : set;
+    }
+
+    private static List<String> lore(ConfigurationSection c) {
+        List<String> set = c.getStringList("item.lore");
+        return !c.isSet("item.lore") || set.equals(List.of("<gray>Your personal storage")) ? null : set;
     }
 
     private static Upgrades upgrades(ConfigurationSection c, int baseRows, Predicate<String> validItem,

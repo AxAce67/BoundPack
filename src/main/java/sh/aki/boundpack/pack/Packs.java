@@ -245,6 +245,11 @@ public final class Packs implements Listener {
         }
     }
 
+    private Component title(Player owner) {
+        String own = plugin.settings().backpack().title();
+        return own.isEmpty() ? plugin.messages().get(owner, "pack.title") : Text.parse(own);
+    }
+
     /** Opens {@code owner}'s backpack for {@code viewer}. False when it could not be read. */
     public boolean open(Player viewer, Player owner) {
         Session s = sessions.get(owner.getUniqueId());
@@ -258,7 +263,7 @@ public final class Packs implements Listener {
                 return false;
             }
             s = new Session(owner.getUniqueId(), all, shapeFor(owner));
-            s.inventory = Bukkit.createInventory(s, s.shape.viewSize(), Text.parse(plugin.settings().backpack().title()));
+            s.inventory = Bukkit.createInventory(s, s.shape.viewSize(), title(owner));
             render(s);
             sessions.put(owner.getUniqueId(), s);
         }
