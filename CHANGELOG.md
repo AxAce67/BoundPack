@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.0 - 2026-12-24
 
 - New look for the chat: a mark shows whether something worked, lists and help are easier to read, and commands can be clicked
 - `/bp upgrade` has a button to buy the next size, and names the items in the language of the game
