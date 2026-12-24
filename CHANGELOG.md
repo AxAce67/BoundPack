@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## 0.3.0 - unreleased
+## 0.3.0 - 2026-12-24
 
 - `/bp find <item>` tells you which pages an item is on, with buttons that open them. It knows English and Japanese
   names and names given on an anvil. Without a name it looks for the kind of item in your hand
