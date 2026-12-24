@@ -157,6 +157,12 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     
     fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('on-death: keep', 'on-death: drop'));
     cmd('bp reload'); await sleep(800);
+    // a file with a mistake in it is refused; that "drop" stayed shows below
+    const good = fs.readFileSync(cfgPath, 'utf8');
+    fs.writeFileSync(cfgPath, good + '\nbroken: "\n'); log = '';
+    cmd('bp reload'); await sleep(800);
+    check('settings with a mistake are not loaded', /Not reloaded: there is a mistake/.test(log) && /config\.yml has a mistake/.test(log));
+    fs.writeFileSync(cfgPath, good);
     w = await openPack(bot);
     slot = await whereIs(w, 'diamond');
     await shiftClick(bot, w, slot);

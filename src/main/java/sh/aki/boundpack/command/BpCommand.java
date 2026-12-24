@@ -61,7 +61,10 @@ public final class BpCommand implements TabExecutor {
             case "give" -> give(sender, args);
             case "open" -> openOther(sender, args);
             case "reload" -> {
-                plugin.reload();
+                if (!plugin.reload()) {
+                    m.send(sender, "reload.failed");
+                    return true;
+                }
                 int warnings = plugin.settings().warnings().size();
                 if (warnings == 0) {
                     m.send(sender, "reload.done");

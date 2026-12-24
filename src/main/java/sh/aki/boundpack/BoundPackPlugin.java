@@ -3,6 +3,8 @@ package sh.aki.boundpack;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import sh.aki.boundpack.bstats.Metrics;
 import sh.aki.boundpack.command.BpCommand;
@@ -15,6 +17,7 @@ import sh.aki.boundpack.pack.PackStore;
 import sh.aki.boundpack.pack.Packs;
 import sh.aki.boundpack.pack.Upgrades;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.Objects;
 
@@ -66,6 +69,10 @@ public final class BoundPackPlugin extends JavaPlugin {
     public boolean load() {
         try {
             saveDefaultConfig();
+            if (settings != null) {
+                // reloadConfig would take a file with a mistake in it for an empty one.
+                new YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
+            }
             reloadConfig();
             PluginConfig parsed = PluginConfig.parse(getConfig(), BoundPackPlugin::isItem);
             Messages loaded = Messages.load(parsed.language(), getDataFolder().toPath().resolve("lang"));
@@ -73,9 +80,12 @@ public final class BoundPackPlugin extends JavaPlugin {
             settings = parsed;
             messages = loaded;
             return true;
+        } catch (InvalidConfigurationException e) {
+            getLogger().warning("Not reloaded, config.yml has a mistake: " + e.getMessage());
+            return false;
         } catch (IOException | RuntimeException e) {
             getLogger().severe("Could not load the configuration: " + e);
-            return settings != null;
+            return false;
         }
     }
 
@@ -83,10 +93,12 @@ public final class BoundPackPlugin extends JavaPlugin {
         return japaneseNames;
     }
 
-    public void reload() {
+    /** False if the settings could not be read; the ones before stay. */
+    public boolean reload() {
         packs.closeAll();
-        load();
+        boolean ok = load();
         openers.reload();
+        return ok;
     }
 
     public static boolean isItem(String name) {

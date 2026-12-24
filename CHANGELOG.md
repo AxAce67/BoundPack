@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.1 - 2026-12-25
+
+- Fixed: `/bp reload` with a mistake in `config.yml` put every setting back to its default. Now the settings stay as
+  they were, and the console says where the mistake is
+
 ## 0.3.0 - 2026-12-24
 
 - `/bp find <item>` tells you which pages an item is on, with buttons that open them. It knows English and Japanese
