@@ -16,13 +16,32 @@ Type `/bp` or right-click the backpack item. It works without the item too.
 
 ## Features
 
-- Players can also pay experience levels and items to make theirs larger (off by default)
-- The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
-- When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
-- `/bp find diamond` tells you which page an item is on. `/bp sort` sorts all pages at once, and `/bp sort auto` does so each time the backpack is opened
-- Keep the contents on death, or drop them. If they drop and you also use [BoundGrave](https://github.com/AxAce67/BoundGrave), they go into the grave
-- Choose items that cannot be put in, and worlds where the backpack stays closed
-- With [HuskSync](https://william278.net/project/husksync), the contents stay the same when a player moves to another server
+### Finding and sorting
+
+- `/bp find diamond` tells you which page an item is on
+- `/bp sort` sorts all pages at once
+- `/bp sort auto` sorts each time the backpack is opened
+
+### Picking items up
+
+- When the inventory is full, items you pick up can go into the backpack
+- Each player switches this with `/bp pickup`
+
+### Keeping the contents safe
+
+- The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated
+- Keep the contents on death, or drop them
+- No database needed
+
+### What admins can set
+
+- Players can pay levels and items to make theirs larger (off by default)
+- Items that cannot be put in, and worlds where the backpack stays closed
+
+### With other plugins
+
+- [BoundGrave](https://shelf.aki.sh/en/p/boundgrave): if the contents drop on death, they go into the grave
+- [HuskSync](https://william278.net/project/husksync): the contents stay the same on another server
 
 ## Getting started
 
@@ -52,6 +71,9 @@ All permissions and settings are in the [README](https://github.com/AxAce67/Boun
 - Paper 1.20.6 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
 - Java 21 or newer
 - Messages are in English and Japanese, in the language of each player's game
+
+### Connections to other sites
+
 - Downloads the Japanese item names from Mojang the first time somebody searches in Japanese (about 1 MB, once per Minecraft version). To turn it off, set `search.japanese-names: false`
 - Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
 
