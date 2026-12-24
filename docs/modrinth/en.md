@@ -19,7 +19,7 @@ Type `/bp` or right-click the backpack item. It works without the item too.
 - Players can also pay experience levels and items to make theirs larger (off by default)
 - The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
 - When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
-- `/bp sort` sorts all pages at once
+- `/bp sort` sorts all pages at once, and `/bp sort auto` does so each time the backpack is opened
 - Keep the contents on death, or drop them. If they drop and you also use [BoundGrave](https://github.com/AxAce67/BoundGrave), they go into the grave
 - Choose items that cannot be put in, and worlds where the backpack stays closed
 - With [HuskSync](https://william278.net/project/husksync), the contents stay the same when a player moves to another server
@@ -38,6 +38,7 @@ The contents belong to the player, not to the item. Losing the backpack item doe
 |---|---|
 | `/bp` | Open your backpack |
 | `/bp sort` | Sort it |
+| `/bp sort auto [on\|off]` | Whether it is sorted each time it is opened |
 | `/bp pickup [on\|off]` | Whether items you pick up go into the backpack |
 | `/bp upgrade` | See the next size and what it costs |
 | `/bp give [player]` | Hand out the backpack item (admins) |

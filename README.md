@@ -25,7 +25,7 @@ Every player gets a backpack of their own. Type `/bp` or right-click the backpac
 - Players can also pay experience levels and items to make theirs larger (off by default)
 - The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
 - When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
-- `/bp sort` sorts all pages at once
+- `/bp sort` sorts all pages at once, and `/bp sort auto` does so each time the backpack is opened
 - Keep the contents on death, or drop them. If they drop and you also use [BoundGrave](https://github.com/AxAce67/BoundGrave), they go into the grave
 - Choose items that cannot be put in, and worlds where the backpack stays closed
 - With [HuskSync](https://william278.net/project/husksync), the contents stay the same when a player moves to another server
@@ -44,6 +44,7 @@ The contents belong to the player, not to the item. Losing the backpack item doe
 |---|---|---|
 | `/bp` | `boundpack.use` | Open your backpack |
 | `/bp sort` | `boundpack.use` | Sort it |
+| `/bp sort auto [on\|off]` | `boundpack.use` | Whether it is sorted each time it is opened (off by default) |
 | `/bp pickup [on\|off]` | `boundpack.use` | Whether items you pick up go into the backpack (off by default) |
 | `/bp upgrade [confirm]` | `boundpack.use` | See the next size and what it costs. `confirm` buys it |
 | `/bp give [player]` | `boundpack.admin` | Hand out the backpack item |
@@ -81,6 +82,8 @@ These are in `plugins/BoundPack/config.yml`, with comments.
 | `recipe` | leather, string, chest | How to craft it. `enabled: false` turns this off |
 | `auto-pickup.allowed` | `true` | Whether `/bp pickup` can be used |
 | `auto-pickup.default` | `false` | For players who have not chosen yet |
+| `auto-sort.allowed` | `true` | Whether `/bp sort auto` can be used |
+| `auto-sort.default` | `false` | For players who have not chosen yet |
 | `upgrades` | off | The steps of `/bp upgrade`, with their levels and items |
 
 To change messages, create `plugins/BoundPack/lang/messages_en.properties` with only the ones you want to change.

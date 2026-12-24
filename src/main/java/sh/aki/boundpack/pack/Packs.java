@@ -67,12 +67,25 @@ public final class Packs implements Listener {
     private final BoundPackPlugin plugin;
     private final PackStore store;
     private final NamespacedKey buttonKey;
+    private final NamespacedKey autoSortKey;
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public Packs(BoundPackPlugin plugin, PackStore store) {
         this.plugin = plugin;
         this.store = store;
         this.buttonKey = new NamespacedKey(plugin, "page_button");
+        this.autoSortKey = new NamespacedKey(plugin, "auto_sort");
+    }
+
+    /** Whether the player's backpack is sorted each time it is opened. */
+    public boolean autoSort(Player owner) {
+        PluginConfig.AutoSort settings = plugin.settings().autoSort();
+        Byte chosen = owner.getPersistentDataContainer().get(autoSortKey, PersistentDataType.BYTE);
+        return settings.allowed() && (chosen == null ? settings.defaultOn() : chosen != 0);
+    }
+
+    public void setAutoSort(Player owner, boolean on) {
+        owner.getPersistentDataContainer().set(autoSortKey, PersistentDataType.BYTE, (byte) (on ? 1 : 0));
     }
 
     public int pagesFor(Player owner) {
@@ -129,31 +142,34 @@ public final class Packs implements Listener {
 
     /** Sorts all visible slots of a backpack, over every page: same items merged, then by type. */
     public boolean sort(Player owner) {
-        Change sorted = (all, shape) -> {
-            ItemStack[] before = all.clone();
-            List<ItemStack> items = new ArrayList<>();
-            for (int i : shape.storage()) {
-                if (all[i] != null && !all[i].getType().isAir()) {
-                    items.add(all[i]);
-                }
-                all[i] = null;
-            }
-            items.sort(Comparator.comparing((ItemStack i) -> i.getType().name()).thenComparing(i -> -i.getAmount()));
-            for (ItemStack item : items) {
-                if (insert(all, shape, item) != null) {
-                    // Stacks larger than usual need more room apart: leave everything where it was.
-                    System.arraycopy(before, 0, all, 0, all.length);
-                    break;
-                }
-            }
-            return null;
-        };
         try {
-            edit(owner, sorted);
+            edit(owner, (all, shape) -> {
+                sort(all, shape);
+                return null;
+            });
             return true;
         } catch (IllegalStateException e) {
             plugin.messages().send(owner, "error.load-failed");
             return false;
+        }
+    }
+
+    private static void sort(ItemStack[] all, Shape shape) {
+        ItemStack[] before = all.clone();
+        List<ItemStack> items = new ArrayList<>();
+        for (int i : shape.storage()) {
+            if (all[i] != null && !all[i].getType().isAir()) {
+                items.add(all[i]);
+            }
+            all[i] = null;
+        }
+        items.sort(Comparator.comparing((ItemStack i) -> i.getType().name()).thenComparing(i -> -i.getAmount()));
+        for (ItemStack item : items) {
+            if (insert(all, shape, item) != null) {
+                // Stacks larger than usual need more room apart: leave everything where it was.
+                System.arraycopy(before, 0, all, 0, all.length);
+                return;
+            }
         }
     }
 
@@ -289,7 +305,11 @@ public final class Packs implements Listener {
                 plugin.messages().send(viewer, "error.load-failed");
                 return false;
             }
-            s = new Session(owner.getUniqueId(), all, shapeFor(owner));
+            Shape shape = shapeFor(owner);
+            if (autoSort(owner)) {
+                sort(all, shape); // stored when the screen closes, like everything else done in it
+            }
+            s = new Session(owner.getUniqueId(), all, shape);
             s.inventory = Bukkit.createInventory(s, s.shape.viewSize(), title(owner));
             render(s);
             sessions.put(owner.getUniqueId(), s);

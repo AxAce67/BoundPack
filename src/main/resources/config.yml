@@ -69,6 +69,13 @@ auto-pickup:
   # Whether it is on for players who have not chosen yet.
   default: false
 
+# Sort the backpack each time it is opened: same items together, then by type.
+# Each player switches it on or off with /bp sort auto.
+auto-sort:
+  allowed: true
+  # Whether it is on for players who have not chosen yet.
+  default: false
+
 # Larger backpacks for experience levels and items, with /bp upgrade. Permission rows still win
 # when they are larger.
 upgrades:

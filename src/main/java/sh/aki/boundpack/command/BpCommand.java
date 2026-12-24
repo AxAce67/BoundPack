@@ -39,15 +39,7 @@ public final class BpCommand implements TabExecutor {
             case "help" -> help(sender);
             case "pickup" -> pickup(sender, args);
             case "upgrade" -> upgrade(sender, args);
-            case "sort" -> {
-                if (sender instanceof Player p && p.hasPermission(USE)) {
-                    if (plugin.packs().sort(p)) {
-                        m.send(p, "sort.done");
-                    }
-                } else {
-                    m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
-                }
-            }
+            case "sort" -> sort(sender, args);
             case "give" -> give(sender, args);
             case "open" -> openOther(sender, args);
             case "reload" -> {
@@ -110,6 +102,27 @@ public final class BpCommand implements TabExecutor {
             case NOT_ENOUGH_ITEMS -> m.send(player, "upgrade.items", items);
             case MAXED -> m.send(player, "upgrade.maxed");
             case DISABLED -> m.send(player, "upgrade.disabled");
+        }
+    }
+
+    /** {@code /bp sort} sorts now, {@code /bp sort auto [on|off]} each time the backpack is opened. */
+    private void sort(CommandSender sender, String[] args) {
+        Messages m = plugin.messages();
+        if (!(sender instanceof Player player) || !player.hasPermission(USE)) {
+            m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
+            return;
+        }
+        boolean allowed = plugin.settings().autoSort().allowed();
+        if (args.length >= 2 && args[1].equalsIgnoreCase("auto")) {
+            if (!allowed) {
+                m.send(player, "sort.auto-disabled");
+                return;
+            }
+            boolean on = args.length >= 3 ? args[2].equalsIgnoreCase("on") : !plugin.packs().autoSort(player);
+            plugin.packs().setAutoSort(player, on);
+            m.send(player, on ? "sort.auto-on" : "sort.auto-off");
+        } else if (plugin.packs().sort(player)) {
+            m.send(player, allowed && !plugin.packs().autoSort(player) ? "sort.done-offer" : "sort.done");
         }
     }
 
@@ -179,6 +192,9 @@ public final class BpCommand implements TabExecutor {
         m.send(sender, "help.header", plugin.getPluginMeta().getVersion());
         m.send(sender, "help.open");
         m.send(sender, "help.sort");
+        if (plugin.settings().autoSort().allowed()) {
+            m.send(sender, "help.sort-auto");
+        }
         if (plugin.settings().autoPickup().allowed()) {
             m.send(sender, "help.pickup");
         }
@@ -204,6 +220,12 @@ public final class BpCommand implements TabExecutor {
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("pickup")) {
             options.addAll(List.of("on", "off"));
+        } else if (args[0].equalsIgnoreCase("sort") && plugin.settings().autoSort().allowed()) {
+            if (args.length == 2) {
+                options.add("auto");
+            } else if (args.length == 3 && args[1].equalsIgnoreCase("auto")) {
+                options.addAll(List.of("on", "off"));
+            }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("upgrade")) {
             options.add("confirm");
         } else if (admin && args.length == 2

@@ -221,6 +221,24 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
       `(${first ? first.name + ' ' + first.count : '-'}, ${second ? second.name : '-'})`);
     bot.closeWindow(w); await sleep(300);
 
+    // 7b. automatic sorting: only for players who switched it on, and what it did is stored
+    cmd('clear Tester'); cmd('give Tester apple 3'); await sleep(500);
+    w = await openPack(bot);
+    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'apple'));
+    bot.closeWindow(w); await sleep(300);
+    const order = () => top(w).filter(Boolean).map((x) => `${x.name} ${x.count}`).join(', ');
+    w = await openPack(bot);
+    check('without automatic sorting items stay where they are', order() === 'dirt 30, stone 5, apple 3', `(${order()})`);
+    bot.closeWindow(w); await sleep(300);
+    bot.chat('/bp sort auto on'); await sleep(500);
+    w = await openPack(bot);
+    check('automatic sorting sorts when opened', order() === 'apple 3, dirt 30, stone 5', `(${order()})`);
+    bot.closeWindow(w); await sleep(300);
+    bot.chat('/bp sort auto off'); await sleep(500);
+    w = await openPack(bot);
+    check('the sorted order is stored', order() === 'apple 3, dirt 30, stone 5', `(${order()})`);
+    bot.closeWindow(w); await sleep(300);
+
     // 8. upgrades make the backpack larger
     cfg('upgrades:\n  enabled: false', 'upgrades:\n  enabled: true');
     cmd('bp reload'); await sleep(800);

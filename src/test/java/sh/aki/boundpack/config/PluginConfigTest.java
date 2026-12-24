@@ -41,6 +41,8 @@ class PluginConfigTest {
             assertEquals("LEATHER", c.recipe().ingredients().get('L'));
             assertTrue(c.autoPickup().allowed());
             assertFalse(c.autoPickup().defaultOn());
+            assertTrue(c.autoSort().allowed());
+            assertFalse(c.autoSort().defaultOn());
             assertFalse(c.upgrades().enabled());
             assertEquals(3, c.upgrades().steps().size());
             assertEquals(0, c.backpack().combatSeconds());

@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 
 /** The parsed and validated config. Problems become warnings instead of failing the load. */
 public record PluginConfig(String language, Backpack backpack, Item item, Recipe recipe, AutoPickup autoPickup,
-                           Upgrades upgrades, List<String> warnings) {
+                           AutoSort autoSort, Upgrades upgrades, List<String> warnings) {
 
     public enum DeathAction { KEEP, DROP }
 
@@ -46,6 +46,9 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
     }
 
     public record AutoPickup(boolean allowed, boolean defaultOn) {
+    }
+
+    public record AutoSort(boolean allowed, boolean defaultOn) {
     }
 
     public static PluginConfig parse(ConfigurationSection c, Predicate<String> validItem) {
@@ -99,11 +102,13 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
         Recipe recipe = recipe(c, validItem, warnings);
         AutoPickup autoPickup = new AutoPickup(c.getBoolean("auto-pickup.allowed", true),
                 c.getBoolean("auto-pickup.default", false));
+        AutoSort autoSort = new AutoSort(c.getBoolean("auto-sort.allowed", true),
+                c.getBoolean("auto-sort.default", false));
 
         Upgrades upgrades = upgrades(c, rows, validItem, warnings);
 
-        return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup, upgrades,
-                List.copyOf(warnings));
+        return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup, autoSort,
+                upgrades, List.copyOf(warnings));
     }
 
     /** A text set by the server's owner; empty when it is missing or still what older versions wrote into the file. */

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 
 - New look for the chat: a mark shows whether something worked, lists and help are easier to read, and commands can be clicked
 - `/bp upgrade` has a button to buy the next size, and names the items in the language of the game
+- `/bp sort auto` sorts the backpack each time it is opened. Each player switches it on or off; `auto-sort` in `config.yml` sets whether it can be used and whether it starts on (it starts off)
 - Messages you changed in `lang/` keep working
 
 ## 0.1.2 - 2026-12-23
