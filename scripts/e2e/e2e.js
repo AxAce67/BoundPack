@@ -302,6 +302,30 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     check('each page keeps its own items', page1 === 4 && page2 === 6, `(page 1: ${page1} diamonds, page 2: ${page2} emeralds)`);
     check('page buttons cannot be taken or stored', !tookButton && !storedButtons);
     bot.closeWindow(w2); await sleep(300);
+
+    // 12. search: the page of an item by its name, and opening at that page
+    const told = []; bot.on('messagestr', (m) => told.push(m));
+    const heard = async (chat, re, wait = 1200) => {
+      told.length = 0; bot.chat(chat);
+      for (let t = 0; t < wait && !told.some((l) => re.test(l)); t += 200) await sleep(200);
+      return told.some((l) => re.test(l));
+    };
+    check('search names the page', await heard('/bp find emer', /×6.*Page 2/), `(${told.join(' | ')})`);
+    check('search finds nothing that is not there', await heard('/bp find oak log', /There is no oak log/), `(${told.join(' | ')})`);
+    check('search in Japanese', await heard('/bp find だいや', /×4.*Page 1/, 60000), `(${told.join(' | ')})`);
+    cmd('give Tester emerald 1'); await sleep(500);
+    bot.setQuickBarSlot(bot.inventory.items().find((x) => x.name === 'emerald').slot - 36); await sleep(300);
+    check('search for what is in the hand', await heard('/bp find', /×6.*Page 2/), `(${told.join(' | ')})`);
+    const atPage = new Promise((res) => bot.once('windowOpen', res));
+    bot.chat('/bp 2'); await Promise.race([atPage, sleep(4000)]); await sleep(800);
+    const w3 = bot.currentWindow;
+    check('/bp 2 opens the second page', !!w3 && count(top(w3).slice(0, itemRows), 'emerald') === 6 && count(top(w3).slice(0, itemRows), 'diamond') === 0);
+    if (w3) bot.closeWindow(w3);
+    await sleep(300);
+    check('there is no page 3', await heard('/bp 3', /There is no page 3/), `(${told.join(' | ')})`);
+    w = await openPack(bot);
+    check('searching changed nothing', count(top(w).slice(0, itemRows), 'diamond') === 4);
+    bot.closeWindow(w); await sleep(300);
     await quit(bot);
 
     const errors = (log.match(/Exception|SEVERE|\[ERROR\]/g) || []).length;

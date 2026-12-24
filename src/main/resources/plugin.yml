@@ -2,7 +2,7 @@ name: BoundPack
 version: '${version}'
 main: sh.aki.boundpack.BoundPackPlugin
 api-version: '1.20.6'
-description: A personal backpack stored with the player's own data.
+description: Gives each player a backpack of their own.
 authors: [AxAce67]
 website: https://github.com/AxAce67/BoundPack
 # Saves the backpack on quit before inventory sync plugins take their snapshot (same event priority).
@@ -11,7 +11,7 @@ loadbefore: [HuskSync]
 commands:
   bp:
     description: Open your backpack
-    usage: /bp [give|open|reload]
+    usage: /bp [find|sort|help]
     aliases: [backpack, boundpack]
 
 permissions:

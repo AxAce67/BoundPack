@@ -25,7 +25,7 @@
 - 経験値レベルとアイテムを払って、プレイヤーが自分で広げられるようにもできます（初期設定はオフ）
 - 中身はインベントリと同じ場所に保存します。サーバーが落ちたときは両方が同じ時点に戻るので、アイテムは増えません。データベースも不要です
 - インベントリがいっぱいのときに、拾ったアイテムをバックパックへ入れられます。プレイヤーが `/bp pickup` で切り替えます
-- `/bp sort` で、すべてのページをまとめて並べ替えます。`/bp sort auto` で、開くたびに並べ替えます
+- `/bp find ダイヤ` のように打つと、アイテムがどのページにあるか探せます。`/bp sort` で、すべてのページをまとめて並べ替えます。`/bp sort auto` で、開くたびに並べ替えます
 - 死んだときに中身を残すか落とすかを選べます。落とす設定で [BoundGrave](https://github.com/AxAce67/BoundGrave) も入れると、中身はお墓に入ります
 - 入れられないアイテムや、開けないワールドを決められます
 - [HuskSync](https://william278.net/project/husksync) を使っていれば、別のサーバーへ移っても中身はそのままです
@@ -43,6 +43,8 @@
 | コマンド | 権限 | 内容 |
 |---|---|---|
 | `/bp` | `boundpack.use` | バックパックを開く |
+| `/bp <番号>` | `boundpack.use` | そのページを開く |
+| `/bp find <アイテム>` | `boundpack.use` | アイテムがどのページにあるか探す。名前を省くと、手に持っているものと同じ種類を探す |
 | `/bp sort` | `boundpack.use` | 並べ替える |
 | `/bp sort auto [on\|off]` | `boundpack.use` | 開くたびに並べ替えるか（初期設定はオフ） |
 | `/bp pickup [on\|off]` | `boundpack.use` | 拾ったアイテムをバックパックへ入れるか（初期設定はオフ） |
@@ -83,6 +85,7 @@
 | `auto-pickup.default` | `false` | まだ選んでいない人の初期状態 |
 | `auto-sort.allowed` | `true` | `/bp sort auto` を使えるようにするか |
 | `auto-sort.default` | `false` | まだ選んでいない人の初期状態 |
+| `search.japanese-names` | `true` | 日本語の名前でも検索できるようにする。日本語で初めて検索したときに、Mojang から名前をダウンロードする |
 | `upgrades` | オフ | `/bp upgrade` の段階と、必要なレベルとアイテム |
 
 メッセージを変えるには、`plugins/BoundPack/lang/messages_ja.properties` を作り、変えたいものだけを書きます。
@@ -116,6 +119,7 @@ HuskSync 4.1.0 とサーバー 2 台で、次のことを確かめました。
 - Paper 1.20.6〜26.3、または Purpur などの派生版。Spigot と Folia では動きません
 - Java 21 以降
 - メッセージは日本語と英語。プレイヤーのゲームの言語に合わせます
+- 日本語で初めて検索したときに、日本語のアイテム名を Mojang からダウンロードします（約 1 MB、Minecraft のバージョンごとに 1 回）。止めるには `search.japanese-names: false` にします
 - サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
 
 ## ビルド

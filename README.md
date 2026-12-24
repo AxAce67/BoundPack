@@ -25,7 +25,7 @@ Every player gets a backpack of their own. Type `/bp` or right-click the backpac
 - Players can also pay experience levels and items to make theirs larger (off by default)
 - The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
 - When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
-- `/bp sort` sorts all pages at once, and `/bp sort auto` does so each time the backpack is opened
+- `/bp find diamond` tells you which page an item is on. `/bp sort` sorts all pages at once, and `/bp sort auto` does so each time the backpack is opened
 - Keep the contents on death, or drop them. If they drop and you also use [BoundGrave](https://github.com/AxAce67/BoundGrave), they go into the grave
 - Choose items that cannot be put in, and worlds where the backpack stays closed
 - With [HuskSync](https://william278.net/project/husksync), the contents stay the same when a player moves to another server
@@ -43,6 +43,8 @@ The contents belong to the player, not to the item. Losing the backpack item doe
 | Command | Permission | |
 |---|---|---|
 | `/bp` | `boundpack.use` | Open your backpack |
+| `/bp <number>` | `boundpack.use` | Open that page |
+| `/bp find <item>` | `boundpack.use` | Find the page an item is on. Without a name: the kind you hold in your hand |
 | `/bp sort` | `boundpack.use` | Sort it |
 | `/bp sort auto [on\|off]` | `boundpack.use` | Whether it is sorted each time it is opened (off by default) |
 | `/bp pickup [on\|off]` | `boundpack.use` | Whether items you pick up go into the backpack (off by default) |
@@ -84,6 +86,7 @@ These are in `plugins/BoundPack/config.yml`, with comments.
 | `auto-pickup.default` | `false` | For players who have not chosen yet |
 | `auto-sort.allowed` | `true` | Whether `/bp sort auto` can be used |
 | `auto-sort.default` | `false` | For players who have not chosen yet |
+| `search.japanese-names` | `true` | Search by Japanese names too. They are downloaded from Mojang the first time somebody searches in Japanese |
 | `upgrades` | off | The steps of `/bp upgrade`, with their levels and items |
 
 To change messages, create `plugins/BoundPack/lang/messages_en.properties` with only the ones you want to change.
@@ -117,6 +120,7 @@ Every change to the code is tried on real servers with bots.
 - Paper 1.20.6 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
 - Java 21 or newer
 - Messages are in English and Japanese, in the language of each player's game
+- Downloads the Japanese item names from Mojang the first time somebody searches in Japanese (about 1 MB, once per Minecraft version). To turn it off, set `search.japanese-names: false`
 - Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
 
 ## Building

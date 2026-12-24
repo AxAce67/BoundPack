@@ -8,6 +8,7 @@ import sh.aki.boundpack.bstats.Metrics;
 import sh.aki.boundpack.command.BpCommand;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
+import sh.aki.boundpack.item.JapaneseNames;
 import sh.aki.boundpack.item.Openers;
 import sh.aki.boundpack.pack.AutoPickup;
 import sh.aki.boundpack.pack.PackStore;
@@ -25,6 +26,7 @@ public final class BoundPackPlugin extends JavaPlugin {
     private Openers openers;
     private AutoPickup autoPickup;
     private Upgrades upgrades;
+    private JapaneseNames japaneseNames;
 
     @Override
     public void onEnable() {
@@ -33,6 +35,7 @@ public final class BoundPackPlugin extends JavaPlugin {
             return;
         }
         upgrades = new Upgrades(this);
+        japaneseNames = new JapaneseNames(getDataFolder().toPath(), getServer().getMinecraftVersion(), getLogger());
         packs = new Packs(this, new PackStore(new NamespacedKey(this, "contents")));
         openers = new Openers(this);
         autoPickup = new AutoPickup(this);
@@ -74,6 +77,10 @@ public final class BoundPackPlugin extends JavaPlugin {
             getLogger().severe("Could not load the configuration: " + e);
             return settings != null;
         }
+    }
+
+    public JapaneseNames japaneseNames() {
+        return japaneseNames;
     }
 
     public void reload() {

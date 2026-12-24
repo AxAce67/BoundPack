@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 
 /** The parsed and validated config. Problems become warnings instead of failing the load. */
 public record PluginConfig(String language, Backpack backpack, Item item, Recipe recipe, AutoPickup autoPickup,
-                           AutoSort autoSort, Upgrades upgrades, List<String> warnings) {
+                           AutoSort autoSort, Upgrades upgrades, boolean japaneseNames, List<String> warnings) {
 
     public enum DeathAction { KEEP, DROP }
 
@@ -108,7 +108,7 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
         Upgrades upgrades = upgrades(c, rows, validItem, warnings);
 
         return new PluginConfig(c.getString("language", "auto"), backpack, item, recipe, autoPickup, autoSort,
-                upgrades, List.copyOf(warnings));
+                upgrades, c.getBoolean("search.japanese-names", true), List.copyOf(warnings));
     }
 
     /** A text set by the server's owner; empty when it is missing or still what older versions wrote into the file. */

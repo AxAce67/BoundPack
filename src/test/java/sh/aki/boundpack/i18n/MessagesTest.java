@@ -36,7 +36,7 @@ class MessagesTest {
     @Test
     void everyKeyUsedInCodeExists() throws IOException {
         Map<String, String> en = Messages.bundled("en");
-        Pattern literal = Pattern.compile("\"((?:error|chat|give|pickup|sort|upgrade|page|reload|usage|help)\\.[a-z.-]+)\"");
+        Pattern literal = Pattern.compile("\"((?:error|chat|give|pickup|sort|upgrade|page|find|reload|usage|help)\\.[a-z.-]+)\"");
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
             // config paths look like message keys, so the config code and the main class are skipped
             for (Path f : files.filter(p -> p.toString().endsWith(".java") && !p.toString().contains("/config/")
@@ -81,7 +81,7 @@ class MessagesTest {
             for (Map.Entry<String, String> e : Messages.bundled(lang).entrySet()) {
                 String text = PlainTextComponentSerializer.plainText()
                         .serialize(Messages.render(e.getValue(), 0, 1, 2, 3, 4, 5, 6, 7, 8));
-                assertTrue(!text.matches("(?s).*(<(?!player|number|プレイヤー|番号)|[{}]).*"), lang + " " + e.getKey() + ": " + text);
+                assertTrue(!text.matches("(?s).*(<(?!player|number|item|プレイヤー|番号|アイテム)|[{}]).*"), lang + " " + e.getKey() + ": " + text);
             }
         }
     }

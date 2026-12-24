@@ -10,7 +10,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PLUGIN_JAR="$(ls "$ROOT"/build/libs/BoundPack-*.jar 2>/dev/null | head -1)"
+PLUGIN_JAR="$(ls -t "$ROOT"/build/libs/BoundPack-*.jar 2>/dev/null | head -1)"
 UA="BoundPack-e2e-test"
 JAVA="${JAVA:-java}"
 V="${1:-1.21.11}"

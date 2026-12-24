@@ -3,6 +3,7 @@ package sh.aki.boundpack.pack;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -32,10 +33,14 @@ import sh.aki.boundpack.text.Text;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Open backpacks. There is at most one live inventory per owner, shared by everyone looking at it,
@@ -128,6 +133,11 @@ public final class Packs implements Listener {
 
     /** Opening your own backpack, with the world and combat rules. Admins opening others skip them. */
     public boolean openOwn(Player player) {
+        return openOwn(player, 0);
+    }
+
+    /** @param page from 1, or 0 for the first, or the one it is open at */
+    public boolean openOwn(Player player, int page) {
         if (!worldAllowed(player)) {
             plugin.messages().send(player, "error.world");
             return false;
@@ -137,7 +147,14 @@ public final class Packs implements Listener {
             plugin.messages().send(player, "error.combat", left);
             return false;
         }
-        return open(player, player);
+        if (!open(player, player)) {
+            return false;
+        }
+        Session s = sessions.get(player.getUniqueId());
+        if (page > 0 && s != null && s.page != page - 1) {
+            turn(s, page - 1);
+        }
+        return true;
     }
 
     /** Sorts all visible slots of a backpack, over every page: same items merged, then by type. */
@@ -204,6 +221,45 @@ public final class Packs implements Listener {
         } catch (IllegalStateException e) {
             return 0;
         }
+    }
+
+    /** Items of one kind in a backpack: how many on each page, counted from 1. */
+    public record Found(ItemStack item, SortedMap<Integer, Integer> pages) {
+        public int total() {
+            return pages.values().stream().mapToInt(Integer::intValue).sum();
+        }
+    }
+
+    /**
+     * The matching items by kind and by the name given on an anvil, in the order they lie there. Changes nothing.
+     *
+     * @throws IllegalStateException when the contents cannot be read
+     */
+    public List<Found> find(Player owner, Predicate<ItemStack> wanted) {
+        Session s = sessions.get(owner.getUniqueId());
+        if (s != null) {
+            flush(s);
+        }
+        ItemStack[] all = s != null ? s.all : store.load(owner);
+        Shape shape = s != null ? s.shape : shapeFor(owner);
+        if (s == null && autoSort(owner)) {
+            sort(all, shape); // as it will be when the player opens it
+        }
+        Map<String, Found> found = new LinkedHashMap<>();
+        for (int i : shape.storage()) {
+            ItemStack item = all[i];
+            if (item != null && !item.getType().isAir() && wanted.test(item)) {
+                found.computeIfAbsent(item.getType() + "/" + givenName(item), k -> new Found(item.clone(), new TreeMap<>()))
+                        .pages().merge(i / Shape.STRIDE + 1, item.getAmount(), Integer::sum);
+            }
+        }
+        return List.copyOf(found.values());
+    }
+
+    /** The name given on an anvil or by a plugin, or "". */
+    public static String givenName(ItemStack item) {
+        Component name = item.hasItemMeta() ? item.getItemMeta().displayName() : null;
+        return name == null ? "" : PlainTextComponentSerializer.plainText().serialize(name);
     }
 
     private interface Change {

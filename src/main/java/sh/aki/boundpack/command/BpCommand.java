@@ -6,21 +6,34 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import sh.aki.boundpack.BoundPackPlugin;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
+import sh.aki.boundpack.pack.Packs;
+import sh.aki.boundpack.pack.Search;
 import sh.aki.boundpack.pack.Upgrades;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 public final class BpCommand implements TabExecutor {
 
     private static final String USE = "boundpack.use";
     private static final String ADMIN = "boundpack.admin";
+    private static final int MOST_FOUND = 8;
+
+    private record Kinds(List<String> ids, long at) {
+    }
 
     private final BoundPackPlugin plugin;
+    private final Map<Player, Kinds> kinds = new WeakHashMap<>();
 
     public BpCommand(BoundPackPlugin plugin) {
         this.plugin = plugin;
@@ -30,12 +43,17 @@ public final class BpCommand implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         Messages m = plugin.messages();
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        if (!List.of("", "help", "pickup", "upgrade", "sort").contains(sub) && !sender.hasPermission(ADMIN)) {
+        if (sub.matches("[0-9]{1,2}")) {
+            openOwn(sender, Integer.parseInt(sub));
+            return true;
+        }
+        if (!List.of("", "help", "pickup", "upgrade", "sort", "find").contains(sub) && !sender.hasPermission(ADMIN)) {
             m.send(sender, "error.no-permission");
             return true;
         }
         switch (sub) {
-            case "" -> openOwn(sender);
+            case "" -> openOwn(sender, 0);
+            case "find" -> find(sender, args);
             case "help" -> help(sender);
             case "pickup" -> pickup(sender, args);
             case "upgrade" -> upgrade(sender, args);
@@ -56,7 +74,8 @@ public final class BpCommand implements TabExecutor {
         return true;
     }
 
-    private void openOwn(CommandSender sender) {
+    /** @param page from 1, or 0 for {@code /bp} alone */
+    private void openOwn(CommandSender sender, int page) {
         Messages m = plugin.messages();
         if (!(sender instanceof Player player)) {
             help(sender);
@@ -67,7 +86,101 @@ public final class BpCommand implements TabExecutor {
         } else if (!plugin.settings().backpack().openCommand() && !player.hasPermission(ADMIN)) {
             m.send(player, "error.use-item");
         } else {
-            plugin.packs().openOwn(player);
+            int pages = plugin.packs().shapeFor(player).pages();
+            if (page > pages) {
+                m.send(player, "error.no-page", page, pages);
+            } else {
+                plugin.packs().openOwn(player, page);
+            }
+        }
+    }
+
+    /** {@code /bp find <name>}: on which page an item is. Without a name: the kind of item in the hand. */
+    private void find(CommandSender sender, String[] args) {
+        Messages m = plugin.messages();
+        if (!(sender instanceof Player player) || !player.hasPermission(USE)) {
+            m.send(sender, sender instanceof Player ? "error.no-permission" : "error.player-only");
+            return;
+        }
+        String wanted = String.join(" ", Arrays.copyOfRange(args, 1, args.length)).strip();
+        if (wanted.isEmpty()) {
+            ItemStack hand = player.getInventory().getItemInMainHand();
+            if (hand.getType().isAir()) {
+                m.send(player, "usage.find");
+            } else {
+                found(player, Component.translatable(hand.getType()), i -> i.getType() == hand.getType());
+            }
+            return;
+        }
+        if (!Search.needsJapanese(wanted) || !plugin.settings().japaneseNames() || plugin.japaneseNames().loaded()) {
+            search(player, wanted);
+            return;
+        }
+        // The first search in Japanese since the server started.
+        var ready = plugin.japaneseNames().ready();
+        if (!ready.isDone()) {
+            m.send(player, "find.wait");
+        }
+        ready.thenAccept(ok -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) {
+                if (!ok) {
+                    m.send(player, "find.no-names");
+                }
+                search(player, wanted);
+            }
+        }));
+    }
+
+    /** What to offer after /bp find. Kept for a few seconds: every key typed asks again. */
+    private List<String> kinds(Player player) {
+        Kinds known = kinds.get(player);
+        if (known == null || System.currentTimeMillis() - known.at() > 5000) {
+            List<String> ids;
+            try {
+                ids = plugin.packs().find(player, i -> true).stream().map(f -> f.item().getType().getKey().getKey()).distinct().toList();
+            } catch (IllegalStateException e) {
+                ids = List.of();
+            }
+            known = new Kinds(ids, System.currentTimeMillis());
+            kinds.put(player, known);
+        }
+        return known.ids();
+    }
+
+    private void search(Player player, String wanted) {
+        found(player, Component.text(wanted), i -> {
+            String id = i.getType().getKey().getKey();
+            return Search.matches(wanted, id, plugin.japaneseNames().of(id), Packs.givenName(i));
+        });
+    }
+
+    private void found(Player player, Component wanted, Predicate<ItemStack> matches) {
+        Messages m = plugin.messages();
+        List<Packs.Found> all;
+        try {
+            all = plugin.packs().find(player, matches);
+        } catch (IllegalStateException e) {
+            m.send(player, "error.load-failed");
+            return;
+        }
+        if (all.isEmpty()) {
+            m.send(player, "find.none", wanted);
+            return;
+        }
+        boolean paged = plugin.packs().shapeFor(player).paged();
+        boolean byCommand = plugin.settings().backpack().openCommand() || player.hasPermission(ADMIN);
+        m.send(player, "find.header", wanted);
+        for (Packs.Found f : all.subList(0, Math.min(all.size(), MOST_FOUND))) {
+            Component pages = Component.empty();
+            for (int page : paged ? f.pages().keySet() : Set.<Integer>of()) {
+                pages = pages.append(Component.space()).append(m.get(player, byCommand ? "find.page" : "find.page-text", page));
+            }
+            String given = Packs.givenName(f.item());
+            m.send(player, "find.line", given.isEmpty() ? Component.translatable(f.item().getType()) : Component.text(given),
+                    f.total(), pages);
+        }
+        if (all.size() > MOST_FOUND) {
+            m.send(player, "find.more", all.size() - MOST_FOUND);
         }
     }
 
@@ -191,6 +304,7 @@ public final class BpCommand implements TabExecutor {
         Messages m = plugin.messages();
         m.send(sender, "help.header", plugin.getPluginMeta().getVersion());
         m.send(sender, "help.open");
+        m.send(sender, "help.find");
         m.send(sender, "help.sort");
         if (plugin.settings().autoSort().allowed()) {
             m.send(sender, "help.sort-auto");
@@ -211,12 +325,16 @@ public final class BpCommand implements TabExecutor {
         List<String> options = new ArrayList<>();
         boolean admin = sender.hasPermission(ADMIN);
         if (args.length == 1) {
-            options.addAll(List.of("pickup", "sort", "help"));
+            options.addAll(List.of("find", "pickup", "sort", "help"));
             if (plugin.settings().upgrades().enabled()) {
                 options.add("upgrade");
             }
             if (admin) {
                 options.addAll(List.of("give", "open", "reload"));
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("find")) {
+            if (sender instanceof Player p && p.hasPermission(USE)) {
+                options.addAll(kinds(p));
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("pickup")) {
             options.addAll(List.of("on", "off"));

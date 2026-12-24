@@ -76,6 +76,11 @@ auto-sort:
   # Whether it is on for players who have not chosen yet.
   default: false
 
+# /bp find knows Japanese item names too. A server doesn't have them, so they are downloaded from Mojang the first time
+# somebody searches in Japanese (about 1 MB, once per Minecraft version). false: only English names.
+search:
+  japanese-names: true
+
 # Larger backpacks for experience levels and items, with /bp upgrade. Permission rows still win
 # when they are larger.
 upgrades:
