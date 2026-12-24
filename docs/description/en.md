@@ -1,24 +1,31 @@
 Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
 
+![Inside the backpack](../images/backpack.webp)
+
 ## How it works
 
 ### Open it
 
-![The backpack item](https://shelf.aki.sh/media/02e99e3420ffe9a5e1d342680dafe4c5d9d35ed6081bd117f4c6054046b8d311)
+![The backpack item](../images/item.webp)
 
 Type `/bp` or right-click the backpack item. It works without the item too.
 
 ### Make it larger
 
-![A backpack with 3 pages of 5 rows](https://shelf.aki.sh/media/bc885f7fd2c320a1a013f3e6c9b31e4279b2bed381c7a5f013afe6d86c33476c)
+![A backpack with 3 pages of 5 rows](../images/pages.webp)
 
 3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player.
 
+### Find an item
+
+![Results of a search for diamonds](../images/find.webp)
+
+`/bp find diamond` shows how many there are and on which pages. Click a page number to open that page.
+
 ## Features
 
-### Finding and sorting
+### Sorting
 
-- `/bp find diamond` tells you which page an item is on
 - `/bp sort` sorts all pages at once
 - `/bp sort auto` sorts each time the backpack is opened
 
