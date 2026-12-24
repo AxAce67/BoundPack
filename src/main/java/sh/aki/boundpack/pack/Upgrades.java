@@ -79,7 +79,7 @@ public final class Upgrades {
         return Result.DONE;
     }
 
-    private static Material material(String name) {
+    public static Material material(String name) {
         return Objects.requireNonNull(Material.matchMaterial(name));
     }
 }

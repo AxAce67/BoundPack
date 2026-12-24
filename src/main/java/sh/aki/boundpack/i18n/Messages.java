@@ -1,7 +1,12 @@
 package sh.aki.boundpack.i18n;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
@@ -91,7 +96,8 @@ public final class Messages {
     }
 
     public Component get(CommandSender to, String key, Object... args) {
-        return render(raw(languageOf(to), key), args);
+        String lang = languageOf(to);
+        return render(to instanceof Player, raw(lang, "chat.run"), raw(lang, "chat.fill"), raw(lang, key), args);
     }
 
     public void send(CommandSender to, String key, Object... args) {
@@ -99,17 +105,69 @@ public final class Messages {
     }
 
     static Component render(String template, Object... args) {
-        if (args.length == 0) {
-            return MM.deserialize(template);
-        }
-        TagResolver.Builder resolvers = TagResolver.builder();
+        return render(true, "", "", template, args);
+    }
+
+    /**
+     * Besides MiniMessage's own tags, messages use these, so that all of them look the same:
+     * <ul>
+     * <li>{@code <ok>}, {@code <warn>}, {@code <no>} and {@code <info>} start a message with a mark: done, look out,
+     * not possible, for your information. {@code <row>} indents a line under a heading.
+     * <li>{@code <cmd:'/graves'>} is a command that runs when clicked; {@code <suggest:'/graves tp ':'/graves tp 1'>}
+     * goes into the chat box, with the second argument as what is shown.
+     * <li>{@code <button:'/graves help':'Help'>} and {@code <fill:'/graves tp ':'Teleport'>} do the same as buttons; a
+     * third argument is shown when the pointer rests on them.
+     * </ul>
+     * The console cannot click and may lack the marks, so it gets coloured text and the commands themselves.
+     */
+    private static Component render(boolean player, String runHint, String fillHint, String template, Object... args) {
+        TagResolver.Builder tags = TagResolver.builder();
         for (int i = 0; i < args.length; i++) {
             String tag = "arg" + i;
             template = template.replace("{" + i + "}", "<" + tag + ">");
-            resolvers.resolver(args[i] instanceof Component c
+            tags.resolver(args[i] instanceof Component c
                     ? Placeholder.component(tag, c)
                     : Placeholder.unparsed(tag, String.valueOf(args[i])));
         }
-        return MM.deserialize(template, resolvers.build());
+        mark(tags, player, "ok", "✔ ", NamedTextColor.GREEN);
+        mark(tags, player, "warn", "⚠ ", NamedTextColor.YELLOW);
+        mark(tags, player, "no", "✖ ", NamedTextColor.RED);
+        mark(tags, player, "info", "● ", NamedTextColor.GRAY);
+        tags.resolver(TagResolver.resolver("row", Tag.selfClosingInserting(Component.text("  "))));
+        command(tags, player, "cmd", true, false, runHint, args);
+        command(tags, player, "suggest", false, false, fillHint, args);
+        command(tags, player, "button", true, true, runHint, args);
+        command(tags, player, "fill", false, true, fillHint, args);
+        return MM.deserialize(template, tags.build());
+    }
+
+    private static void mark(TagResolver.Builder tags, boolean player, String name, String mark, TextColor color) {
+        tags.resolver(TagResolver.resolver(name, player
+                ? Tag.inserting(Component.text().color(NamedTextColor.WHITE).append(Component.text(mark, color)).build())
+                : Tag.styling(color)));
+    }
+
+    private static void command(TagResolver.Builder tags, boolean player, String name, boolean run, boolean button,
+                                String hint, Object... args) {
+        tags.resolver(TagResolver.resolver(name, (given, ctx) -> {
+            String command = fill(given.popOr(name + " needs a command").value(), args);
+            String label = given.hasNext() ? fill(given.pop().value(), args) : command.strip();
+            String hover = given.hasNext() ? fill(given.pop().value(), args) : hint;
+            if (!player) {
+                return Tag.selfClosingInserting(Component.text(button ? "(" + command.strip() + ")" : label, NamedTextColor.YELLOW));
+            }
+            return Tag.selfClosingInserting(Component.text(button ? "[" + label + "]" : label,
+                            button ? NamedTextColor.AQUA : NamedTextColor.YELLOW)
+                    .clickEvent(run ? ClickEvent.runCommand(command) : ClickEvent.suggestCommand(command))
+                    .hoverEvent(HoverEvent.showText(Component.text(hover, NamedTextColor.GRAY))));
+        }));
+    }
+
+    /** Arguments inside a tag's own arguments, which MiniMessage leaves alone. */
+    private static String fill(String s, Object... args) {
+        for (int i = 0; i < args.length; i++) {
+            s = s.replace("<arg" + i + ">", String.valueOf(args[i]));
+        }
+        return s;
     }
 }

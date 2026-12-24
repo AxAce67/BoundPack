@@ -1,5 +1,7 @@
 package sh.aki.boundpack.command;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -7,6 +9,7 @@ import org.bukkit.entity.Player;
 import sh.aki.boundpack.BoundPackPlugin;
 import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
+import sh.aki.boundpack.pack.Upgrades;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -93,10 +96,11 @@ public final class BpCommand implements TabExecutor {
             return;
         }
         PluginConfig.Step step = next.get();
-        String items = step.items().entrySet().stream().map(e -> e.getValue() + "× " + e.getKey().toLowerCase(Locale.ROOT))
-                .reduce((a, b) -> a + ", " + b).orElse("-");
+        Component items = Component.join(JoinConfiguration.commas(true), step.items().entrySet().stream()
+                .map(e -> Component.translatable(Upgrades.material(e.getKey())).append(Component.text(" ×" + e.getValue()))).toList());
         if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
-            m.send(player, "upgrade.next", plugin.packs().shapeFor(player).rows(), step.rows(), step.levels(), items);
+            m.send(player, step.items().isEmpty() ? "upgrade.next-levels" : step.levels() == 0 ? "upgrade.next-items" : "upgrade.next",
+                    plugin.packs().shapeFor(player).rows(), step.rows(), step.levels(), items);
             return;
         }
         plugin.packs().close(player);

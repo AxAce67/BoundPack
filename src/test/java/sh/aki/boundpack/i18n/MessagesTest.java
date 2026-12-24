@@ -36,7 +36,7 @@ class MessagesTest {
     @Test
     void everyKeyUsedInCodeExists() throws IOException {
         Map<String, String> en = Messages.bundled("en");
-        Pattern literal = Pattern.compile("\"((?:error|give|pickup|sort|upgrade|page|reload|usage|help)\\.[a-z.-]+)\"");
+        Pattern literal = Pattern.compile("\"((?:error|chat|give|pickup|sort|upgrade|page|reload|usage|help)\\.[a-z.-]+)\"");
         try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
             // config paths look like message keys, so the config code and the main class are skipped
             for (Path f : files.filter(p -> p.toString().endsWith(".java") && !p.toString().contains("/config/")
@@ -63,6 +63,27 @@ class MessagesTest {
         Component c = Messages.render("<gray>to {0}", Component.text("Lobby", NamedTextColor.GREEN));
         assertEquals("to Lobby", PlainTextComponentSerializer.plainText().serialize(c));
         assertTrue(c.toString().contains("green"));
+    }
+
+    /** The console shows a command it cannot click, and no marks that its font may lack. */
+    @Test
+    void buttonsCarryTheirCommand() {
+        Component c = Messages.render("<ok>Done {0} <button:'/x go {0}':'Go'>", 3);
+        assertEquals("✔ Done 3 [Go]", PlainTextComponentSerializer.plainText().serialize(c));
+        assertTrue(c.toString().contains("/x go 3"), c.toString());
+        Component typed = Messages.render("<suggest:'/x open ':'/x open <player>'> <gray>{0}", "it");
+        assertEquals("/x open <player> it", PlainTextComponentSerializer.plainText().serialize(typed));
+    }
+
+    @Test
+    void everyMessageParses() throws IOException {
+        for (String lang : Messages.BUNDLED) {
+            for (Map.Entry<String, String> e : Messages.bundled(lang).entrySet()) {
+                String text = PlainTextComponentSerializer.plainText()
+                        .serialize(Messages.render(e.getValue(), 0, 1, 2, 3, 4, 5, 6, 7, 8));
+                assertTrue(!text.matches("(?s).*(<(?!player|number|プレイヤー|番号)|[{}]).*"), lang + " " + e.getKey() + ": " + text);
+            }
+        }
     }
 
     private static TreeSet<String> args(String template) {
