@@ -73,6 +73,28 @@ The contents belong to the player, not to the item. Losing the backpack item doe
 
 All permissions and settings are in the [README](https://github.com/AxAce67/BoundPack#readme).
 
+## Troubleshooting
+
+### The backpack item cannot be dropped or put into a chest
+
+That is the default, so that nobody loses it. With `item.locked: false` it can be moved like any other item. The contents belong to the player and are safe even if the item is lost.
+
+### Items are missing after I changed the size
+
+They are not gone. Set the old size again and they are back. With two or more pages, each page has 5 rows at most, so what was in the sixth row is hidden.
+
+### Items I pick up do not go into the backpack
+
+Turn it on with `/bp pickup on`. It only happens while your inventory is full. To turn it on for everyone from the start, set `auto-pickup.default: true`.
+
+### The contents do not go into the grave when I die
+
+By default, they stay in the backpack. To put them into a BoundGrave grave, set `backpack.on-death: drop`.
+
+### Searching for Japanese names does not work
+
+The Japanese item names could not be downloaded. Check that the server can connect to Mojang. After 10 minutes, the next search tries again. Until then, search in English, for example `/bp find diamond`.
+
 ## Requirements
 
 - Paper 1.20.6 to 26.3, or a fork such as Purpur. It does not run on Spigot or Folia
