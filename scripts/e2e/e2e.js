@@ -55,8 +55,16 @@ const OPENER = atLeast(version, '1.21.2') ? 'bundle' : 'chest';
 const count = (slots, name) => slots.filter((s) => s && s.name === name).reduce((a, s) => a + s.count, 0);
 const top = (w) => w.slots.slice(0, w.inventoryStart);
 const bottom = (w) => w.slots.slice(w.inventoryStart);
+/** Where an item is in the player's own part of the window. A slow server may still be handing it out, so this waits. */
+async function held(w, name) {
+  for (let i = 0; ; i++) {
+    const slot = w.slots.findIndex((s, at) => at >= w.inventoryStart && s && s.name === name);
+    if (slot >= 0 || i === 25) return slot;
+    await sleep(200);
+  }
+}
 async function shiftClick(bot, w, slot) {
-  if (slot < 0) throw new Error('nothing to click at ' + new Error().stack.split('\n')[2].trim());
+  if (slot < 0) throw new Error(`nothing to click at ${new Error().stack.split('\n')[2].trim()}, the window has ${w.slots.map((s, i) => s && `${i}:${s.name}`).filter(Boolean).join(' ')}`);
   await bot.clickWindow(slot, 0, 1); await sleep(400);
 }
 async function quit(bot) { bot.quit(); await sleep(2000); }
@@ -73,7 +81,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     // 1. put diamonds in, rejoin, still there
     let w = await openPack(bot);
     check('backpack opens with 27 slots', w.inventoryStart === 27, `(got ${w.inventoryStart})`);
-    let slot = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond');
+    let slot = await held(w, 'diamond');
     await shiftClick(bot, w, slot);
     check('diamonds moved into the backpack', count(top(w), 'diamond') === 5 && count(bottom(w), 'diamond') === 0);
 
@@ -86,7 +94,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     w = await openPack(bot);
     check('opening it twice does not duplicate items', count(top(w), 'diamond') === 0 && count(bottom(w), 'diamond') === 5,
       `(backpack ${count(top(w), 'diamond')}, inventory ${count(bottom(w), 'diamond')})`);
-    await shiftClick(bot, w, w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond'));
+    await shiftClick(bot, w, await held(w, 'diamond'));
 
     // 2. the opener item must not go in
     const opener = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === OPENER);
@@ -150,7 +158,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     fs.writeFileSync(cfgPath, fs.readFileSync(cfgPath, 'utf8').replace('on-death: keep', 'on-death: drop'));
     cmd('bp reload'); await sleep(800);
     w = await openPack(bot);
-    slot = w.slots.findIndex((s, i) => i >= w.inventoryStart && s && s.name === 'diamond');
+    slot = await held(w, 'diamond');
     await shiftClick(bot, w, slot);
     bot.closeWindow(w); await sleep(500);
     // die on a stone platform away from the spawn point: nothing can burn or fall into a cave, and the
@@ -207,12 +215,12 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     cmd('clear Tester'); cmd('give Tester stone 5'); cmd('give Tester dirt 10'); await sleep(500);
     w = await openPack(bot);
     for (const name of ['stone', 'dirt']) {
-      await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === name));
+      await shiftClick(bot, w, await held(w, name));
     }
     bot.closeWindow(w); await sleep(300);
     cmd('give Tester dirt 20'); await sleep(300);
     w = await openPack(bot);
-    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'dirt'));
+    await shiftClick(bot, w, await held(w, 'dirt'));
     bot.closeWindow(w); await sleep(300);
     bot.chat('/bp sort'); await sleep(800);
     w = await openPack(bot);
@@ -224,7 +232,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     // 7b. automatic sorting: only for players who switched it on, and what it did is stored
     cmd('clear Tester'); cmd('give Tester apple 3'); await sleep(500);
     w = await openPack(bot);
-    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'apple'));
+    await shiftClick(bot, w, await held(w, 'apple'));
     bot.closeWindow(w); await sleep(300);
     const order = () => top(w).filter(Boolean).map((x) => `${x.name} ${x.count}`).join(', ');
     w = await openPack(bot);
@@ -286,10 +294,10 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     cmd('clear Tester'); cmd('give Tester diamond 4'); cmd('give Tester emerald 6'); await sleep(500);
     w = await openPack(bot);
     const itemRows = w.inventoryStart - 9;
-    await shiftClick(bot, w, w.slots.findIndex((x, i) => i >= w.inventoryStart && x && x.name === 'diamond'));
+    await shiftClick(bot, w, await held(w, 'diamond'));
     await bot.clickWindow(itemRows + 8, 0, 0); await sleep(800);              // next page
     const pw = bot.currentWindow || w;
-    await shiftClick(bot, pw, pw.slots.findIndex((x, i) => i >= pw.inventoryStart && x && x.name === 'emerald'));
+    await shiftClick(bot, pw, await held(pw, 'emerald'));
     await bot.clickWindow(itemRows + 4, 0, 0); await sleep(500);              // try to take the page label
     const tookButton = bot.inventory.items().some((x) => x.name === 'paper' || x.name === 'gray_stained_glass_pane');
     bot.closeWindow(pw); await sleep(500);
