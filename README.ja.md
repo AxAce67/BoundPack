@@ -65,6 +65,7 @@
 | 項目 | 初期設定 | 内容 |
 |---|---|---|
 | `language` | `auto` | メッセージの言語。`auto` はプレイヤーのゲームの言語 |
+| `update-check` | `true` | 新しい版が出たことを、管理者とコンソールに知らせる |
 | `backpack.rows` | `3` | 行数（1〜6） |
 | `backpack.pages` | `1` | ページ数（1〜10）。2 以上にすると、1 ページは 5 行までになる |
 | `backpack.open-command` | `true` | `false` にすると、アイテムからしか開けない |
@@ -121,6 +122,7 @@ HuskSync 4.1.0 とサーバー 2 台で、次のことを確かめました。
 - メッセージは日本語と英語。プレイヤーのゲームの言語に合わせます
 - 日本語で初めて検索したときに、日本語のアイテム名を Mojang からダウンロードします（約 1 MB、Minecraft のバージョンごとに 1 回）。止めるには `search.japanese-names: false` にします
 - サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
+- 新しい版があるかを、1 日 2 回 [CraftShelf](https://shelf.aki.sh) に問い合わせます。送るのは、このプラグインと Minecraft のバージョンだけです。止めるには `config.yml` で `update-check: false` にします
 
 ## ビルド
 

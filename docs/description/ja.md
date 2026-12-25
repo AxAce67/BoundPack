@@ -105,5 +105,6 @@
 
 - 日本語で初めて検索したときに、日本語のアイテム名を Mojang からダウンロードします（約 1 MB、Minecraft のバージョンごとに 1 回）。止めるには `search.japanese-names: false` にします
 - サーバーのバージョンや人数などの統計を、匿名で [bStats](https://bstats.org) に送ります。止めるには `plugins/bStats/config.yml` で `enabled: false` にします
+- 新しい版があるかを、1 日 2 回 [CraftShelf](https://shelf.aki.sh) に問い合わせます。送るのは、このプラグインと Minecraft のバージョンだけです。止めるには `config.yml` で `update-check: false` にします
 
 ベータ版です。おかしなところがあれば、[GitHub](https://github.com/AxAce67/BoundPack/issues) で教えてください。

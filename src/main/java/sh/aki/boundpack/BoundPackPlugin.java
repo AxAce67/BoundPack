@@ -51,6 +51,7 @@ public final class BoundPackPlugin extends JavaPlugin {
         PluginCommand bp = Objects.requireNonNull(getCommand("bp"));
         bp.setExecutor(command);
         bp.setTabCompleter(command);
+        getServer().getPluginManager().registerEvents(new Updates(this), this);
         new Metrics(this, 36198);
     }
 

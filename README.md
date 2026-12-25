@@ -66,6 +66,7 @@ These are in `plugins/BoundPack/config.yml`, with comments.
 | Option | Default | |
 |---|---|---|
 | `language` | `auto` | Language of the messages. `auto` is the language of each player's game |
+| `update-check` | `true` | Tell admins and the console when a new version is out |
 | `backpack.rows` | `3` | Rows (1 to 6) |
 | `backpack.pages` | `1` | Pages (1 to 10). From 2, a page has at most 5 rows |
 | `backpack.open-command` | `true` | With `false`, only the item opens it |
@@ -122,6 +123,7 @@ Every change to the code is tried on real servers with bots.
 - Messages are in English and Japanese, in the language of each player's game
 - Downloads the Japanese item names from Mojang the first time somebody searches in Japanese (about 1 MB, once per Minecraft version). To turn it off, set `search.japanese-names: false`
 - Sends anonymous usage statistics (server version, number of players and the like) to [bStats](https://bstats.org). To turn it off, set `enabled: false` in `plugins/bStats/config.yml`
+- Asks [CraftShelf](https://shelf.aki.sh) twice a day whether a new version is out. It sends only the versions of this plugin and of Minecraft. To turn it off, set `update-check: false` in `config.yml`
 
 ## Building
 

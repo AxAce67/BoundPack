@@ -7,6 +7,10 @@ config-version: 1
 # Message language: auto (each player's game language), en, ja
 language: auto
 
+# Tell admins and the console when a new version is out. Asks shelf.aki.sh, the author's site, twice a day; nothing is
+# downloaded.
+update-check: true
+
 backpack:
   # Title of the screen. Empty: "Backpack" in the language of each player's game.
   title: ""
