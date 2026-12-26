@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.4.1 - 2026-12-27
+
+### Fixed
+
+- The backpack item showed a bundle's own text, which said it was empty. Items that players already have keep it until they get a new one
+
 ## 0.4.0 - 2026-12-25
 
 ### Added
