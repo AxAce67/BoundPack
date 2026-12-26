@@ -27,6 +27,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.meta.BundleMeta;
@@ -127,6 +128,8 @@ public final class Openers implements Listener {
                     : Text.parse(c.name())));
             meta.lore(c.lore() == null ? List.of(Text.item(plugin.messages().get(reader, "item.lore")))
                     : c.lore().stream().map(l -> Text.item(Text.parse(l))).toList());
+            // Without this a bundle says it is empty, which looks as if the backpack were.
+            meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
             meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
             if (c.customModelData() > 0) {
                 meta.setCustomModelData(c.customModelData());

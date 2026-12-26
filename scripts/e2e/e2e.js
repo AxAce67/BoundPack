@@ -77,6 +77,9 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     let bot = await join();
     cmd('op Tester'); cmd('clear Tester'); await sleep(500);
     cmd('give Tester diamond 5'); cmd('bp give Tester'); await sleep(1500);
+    // Otherwise the item says it is an empty bundle.
+    if (OPENER === 'bundle') check('the item does not show a bundle\'s own text',
+      !!await ask('data get entity Tester Inventory', /hide_additional_tooltip|hidden_components[^\]]*bundle_contents/));
 
     // 1. put diamonds in, rejoin, still there
     let w = await openPack(bot);
