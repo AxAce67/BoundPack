@@ -44,7 +44,7 @@
 
 入れた場所を忘れたら、同じ種類のアイテムを手に持って `/bp find` と打ち、表示されたページ番号を押してください。
 
-![ダイヤを次のページに移す](docs/images/transfer.gif)
+![ダイヤを次のページに移す](docs/images/transfer-ja.gif)
 
 ### 手持ちが満杯でもダイヤを拾う
 
@@ -55,7 +55,7 @@
 <details>
 <summary>実演を見る　手持ちが満杯でもダイヤを拾う</summary>
 
-![丸石で手持ちを埋めたまま、ダイヤが23個から28個に増える](docs/images/auto.gif)
+![丸石で手持ちを埋めたまま、ダイヤが23個から28個に増える](docs/images/auto-ja.gif)
 
 </details>
 
@@ -68,7 +68,7 @@
 <details>
 <summary>実演を見る　バックパックを 4 行から 5 行に広げる</summary>
 
-![必要なレベルと金の数を見て、5行目を追加](docs/images/upgrade.gif)
+![必要なレベルと金の数を見て、5行目を追加](docs/images/upgrade-ja.gif)
 
 </details>
 

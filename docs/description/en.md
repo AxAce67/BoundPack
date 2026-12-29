@@ -4,31 +4,31 @@ When your inventory fills up halfway through a mining trip, type `/bp` to open y
 
 ### Move items between pages
 
-![Moving diamonds and ingots from the first page to the second via the hotbar](../images/transfer.gif)
+![Moving diamonds and ingots from the first page to the second via the hotbar](../images/transfer-en.gif)
 
 Backpacks start with one page. When an admin adds more, arrows appear at the bottom. To move a stack of diamonds, put it in your inventory, turn the page and place it in an empty slot.
 
 ### Open with an item
 
-![The backpack item](../images/item.webp)
+![The backpack item](../images/item-en.webp)
 
 Right-click the backpack item to open the same storage as `/bp`. If you lose the item, you can still use the command.
 
 ### Add a fifth row
 
-![The upgrade costs 20 levels and 16 gold ingots on this server](../images/upgrade.gif)
+![The upgrade costs 20 levels and 16 gold ingots on this server](../images/upgrade-en.gif)
 
 Backpacks start with three rows and paid upgrades are off by default. When enabled, `/bp upgrade` shows the next size and price. Here `/bp upgrade confirm` spends 20 levels and 16 gold ingots.
 
 ### Find an item
 
-![Results of a search for diamonds](../images/find.webp)
+![Results of a search for diamonds](../images/find-en.webp)
 
 `/bp find diamond` shows how many there are and on which pages. Click a page number to open that page.
 
 ### Pick up diamonds with a full inventory
 
-![Five diamonds join a stack of 23 while every inventory slot is full](../images/auto.gif)
+![Five diamonds join a stack of 23 while every inventory slot is full](../images/auto-en.gif)
 
 With `/bp pickup on`, five diamonds go into the backpack when the inventory is full. Run `/bp find diamond` to see the stack grow from 23 to 28. Turn it off with `/bp pickup off`.
 

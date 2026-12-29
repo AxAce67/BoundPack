@@ -44,7 +44,7 @@ If your pack has multiple pages, move the diamonds into your inventory, switch p
 
 To find them later, hold another diamond, run `/bp find` and click a page number in the results.
 
-![Moving diamonds to the next page](docs/images/transfer.gif)
+![Moving diamonds to the next page](docs/images/transfer-en.gif)
 
 ### Pick up diamonds with a full inventory
 
@@ -55,7 +55,7 @@ Open `/bp` to see the five diamonds in the existing stack. Use `/bp pickup off` 
 <details>
 <summary>Watch · Pick up diamonds with a full inventory</summary>
 
-![Five diamonds join a stack of 23 while every inventory slot is full](docs/images/auto.gif)
+![Five diamonds join a stack of 23 while every inventory slot is full](docs/images/auto-en.gif)
 
 </details>
 
@@ -68,7 +68,7 @@ Backpacks start with three rows and paid upgrades are off by default. This serve
 <details>
 <summary>Watch · Add a fifth row</summary>
 
-![The upgrade costs 20 levels and 16 gold ingots on this server](docs/images/upgrade.gif)
+![The upgrade costs 20 levels and 16 gold ingots on this server](docs/images/upgrade-en.gif)
 
 </details>
 
