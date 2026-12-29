@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.4.2 - 2026-12-30
+
+Start the server once with your existing upgrade settings before editing the steps. Include `plugins/BoundPack/legacy-upgrade-rows.txt` in your backups.
+
+### Fixed
+
+- Editing the upgrade list could change the number of rows players had already bought
+- The upgrade screen could offer six storage rows on a page with room for only five
+- Invalid item costs could let players buy an upgrade for less than intended
+
 ## 0.4.1 - 2026-12-27
 
 ### Fixed

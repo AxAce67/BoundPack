@@ -20,10 +20,19 @@ public final class Upgrades {
 
     private final BoundPackPlugin plugin;
     private final NamespacedKey key;
+    private final NamespacedKey purchasedRows;
+    private final List<Integer> legacy;
 
     public Upgrades(BoundPackPlugin plugin) {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "upgrades");
+        purchasedRows = new NamespacedKey(plugin, "purchased_rows");
+        try {
+            legacy = migration(plugin.getDataFolder().toPath().resolve("legacy-upgrade-rows.txt"),
+                    plugin.settings().upgrades().steps().stream().map(PluginConfig.Step::rows).toList());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot preserve purchased backpack sizes", e);
+        }
     }
 
     public int bought(Player player) {
@@ -34,8 +43,14 @@ public final class Upgrades {
     /** Rows from upgrades, or 0 when none apply. */
     public int rows(Player player) {
         PluginConfig.Upgrades u = plugin.settings().upgrades();
-        int n = Math.min(bought(player), u.steps().size());
-        return !u.enabled() || n == 0 ? 0 : u.steps().get(n - 1).rows();
+        var data = player.getPersistentDataContainer();
+        Integer rows = data.get(purchasedRows, PersistentDataType.INTEGER);
+        int n = bought(player);
+        if (rows == null && n > 0 && n <= legacy.size()) {
+            rows = legacy.get(n - 1);
+            data.set(purchasedRows, PersistentDataType.INTEGER, rows);
+        }
+        return !u.enabled() || rows == null ? 0 : rows;
     }
 
     /** The next step that makes the backpack larger; steps that a permission already covers are passed over. */
@@ -47,7 +62,7 @@ public final class Upgrades {
     private int nextIndex(Player player) {
         List<PluginConfig.Step> steps = plugin.settings().upgrades().steps();
         Shape now = plugin.packs().shapeFor(player);
-        for (int n = bought(player); n < steps.size(); n++) {
+        for (int n = 0; n < steps.size(); n++) {
             if (Shape.of(steps.get(n).rows(), now.pages()).rows() > now.rows()) {
                 return n;
             }
@@ -76,10 +91,25 @@ public final class Upgrades {
         step.items().forEach((m, amount) -> player.getInventory().removeItem(new ItemStack(material(m), amount)));
         player.setLevel(player.getLevel() - step.levels());
         player.getPersistentDataContainer().set(key, PersistentDataType.INTEGER, index + 1);
+        player.getPersistentDataContainer().set(purchasedRows, PersistentDataType.INTEGER, step.rows());
         return Result.DONE;
     }
 
     public static Material material(String name) {
         return Objects.requireNonNull(Material.matchMaterial(name));
+    }
+
+    /** Keep the original mapping for owners offline during the upgrade. Never replace it on reload. */
+    static List<Integer> migration(java.nio.file.Path file, List<Integer> rows) throws java.io.IOException {
+        if (java.nio.file.Files.notExists(file)) {
+            if (rows.isEmpty()) return List.of();
+            var temp = file.resolveSibling(file.getFileName() + ".tmp");
+            java.nio.file.Files.write(temp, rows.stream().map(Object::toString).toList());
+            java.nio.file.Files.move(temp, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        }
+        var saved = java.nio.file.Files.readAllLines(file).stream().map(Integer::valueOf).toList();
+        if (saved.isEmpty() || saved.stream().anyMatch(r -> r < 1 || r > 6))
+            throw new java.io.IOException("Invalid upgrade history in " + file);
+        return saved;
     }
 }

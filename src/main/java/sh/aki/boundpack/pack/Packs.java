@@ -31,7 +31,6 @@ import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.text.Text;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -161,32 +160,13 @@ public final class Packs implements Listener {
     public boolean sort(Player owner) {
         try {
             edit(owner, (all, shape) -> {
-                sort(all, shape);
+                PackContents.sort(all, shape);
                 return null;
             });
             return true;
         } catch (IllegalStateException e) {
             plugin.messages().send(owner, "error.load-failed");
             return false;
-        }
-    }
-
-    private static void sort(ItemStack[] all, Shape shape) {
-        ItemStack[] before = all.clone();
-        List<ItemStack> items = new ArrayList<>();
-        for (int i : shape.storage()) {
-            if (all[i] != null && !all[i].getType().isAir()) {
-                items.add(all[i]);
-            }
-            all[i] = null;
-        }
-        items.sort(Comparator.comparing((ItemStack i) -> i.getType().name()).thenComparing(i -> -i.getAmount()));
-        for (ItemStack item : items) {
-            if (insert(all, shape, item) != null) {
-                // Stacks larger than usual need more room apart: leave everything where it was.
-                System.arraycopy(before, 0, all, 0, all.length);
-                return;
-            }
         }
     }
 
@@ -199,7 +179,7 @@ public final class Packs implements Listener {
             return item;
         }
         try {
-            return edit(owner, (all, shape) -> insert(all, shape, item));
+            return edit(owner, (all, shape) -> PackContents.insert(all, shape, item));
         } catch (IllegalStateException e) {
             return item; // the backpack can't be read: nothing went in
         }
@@ -216,7 +196,7 @@ public final class Packs implements Listener {
                 flush(s);
             }
             // Read again: a trial on the open session's items would change them.
-            ItemStack rest = insert(store.load(owner), s != null ? s.shape : shapeFor(owner), item);
+            ItemStack rest = PackContents.insert(store.load(owner), s != null ? s.shape : shapeFor(owner), item);
             return item.getAmount() - (rest == null ? 0 : rest.getAmount());
         } catch (IllegalStateException e) {
             return 0;
@@ -243,7 +223,7 @@ public final class Packs implements Listener {
         ItemStack[] all = s != null ? s.all : store.load(owner);
         Shape shape = s != null ? s.shape : shapeFor(owner);
         if (s == null && autoSort(owner)) {
-            sort(all, shape); // as it will be when the player opens it
+            PackContents.sort(all, shape); // as it will be when the player opens it
         }
         Map<String, Found> found = new LinkedHashMap<>();
         for (int i : shape.storage()) {
@@ -284,36 +264,6 @@ public final class Packs implements Listener {
         ItemStack rest = change.apply(all, shapeFor(owner));
         store.save(owner, all);
         return rest;
-    }
-
-    /** Merges into similar stacks first, then fills empty slots. Returns what did not fit. */
-    private static ItemStack insert(ItemStack[] all, Shape shape, ItemStack item) {
-        ItemStack left = item.clone();
-        List<Integer> slots = shape.storage();
-        for (int i : slots) {
-            ItemStack there = all[i];
-            if (there != null && there.isSimilar(left) && there.getAmount() < there.getMaxStackSize()) {
-                int move = Math.min(left.getAmount(), there.getMaxStackSize() - there.getAmount());
-                there.setAmount(there.getAmount() + move);
-                left.setAmount(left.getAmount() - move);
-                if (left.getAmount() == 0) {
-                    return null;
-                }
-            }
-        }
-        for (int i : slots) {
-            if (all[i] == null || all[i].getType().isAir()) {
-                int move = Math.min(left.getAmount(), left.getMaxStackSize());
-                ItemStack put = left.clone();
-                put.setAmount(move);
-                all[i] = put;
-                left.setAmount(left.getAmount() - move);
-                if (left.getAmount() == 0) {
-                    return null;
-                }
-            }
-        }
-        return left;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -363,7 +313,7 @@ public final class Packs implements Listener {
             }
             Shape shape = shapeFor(owner);
             if (autoSort(owner)) {
-                sort(all, shape); // stored when the screen closes, like everything else done in it
+                PackContents.sort(all, shape); // stored when the screen closes, like everything else done in it
             }
             s = new Session(owner.getUniqueId(), all, shape);
             s.inventory = Bukkit.createInventory(s, s.shape.viewSize(), title(owner));

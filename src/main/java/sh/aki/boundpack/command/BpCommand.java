@@ -12,6 +12,7 @@ import sh.aki.boundpack.config.PluginConfig;
 import sh.aki.boundpack.i18n.Messages;
 import sh.aki.boundpack.pack.Packs;
 import sh.aki.boundpack.pack.Search;
+import sh.aki.boundpack.pack.Shape;
 import sh.aki.boundpack.pack.Upgrades;
 
 import java.util.ArrayList;
@@ -207,8 +208,9 @@ public final class BpCommand implements TabExecutor {
         Component items = Component.join(JoinConfiguration.commas(true), step.items().entrySet().stream()
                 .map(e -> Component.translatable(Upgrades.material(e.getKey())).append(Component.text(" ×" + e.getValue()))).toList());
         if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
+            Shape current = plugin.packs().shapeFor(player);
             m.send(player, step.items().isEmpty() ? "upgrade.next-levels" : step.levels() == 0 ? "upgrade.next-items" : "upgrade.next",
-                    plugin.packs().shapeFor(player).rows(), step.rows(), step.levels(), items);
+                    current.rows(), Shape.of(step.rows(), current.pages()).rows(), step.levels(), items);
             return;
         }
         plugin.packs().close(player);

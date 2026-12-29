@@ -137,6 +137,11 @@ class PluginConfigTest {
         assertTrue(c.warnings().isEmpty());
 
         for (String bad : new String[]{
+                "upgrades: {enabled: true, steps: [{rows: 4, levels: '5'}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, levels: 1.2}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, items: 'IRON_INGOT:1'}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, items: [':']}]}",
+                "upgrades: {enabled: true, steps: [{rows: 4, items: ['IRON_INGOT:2147483647', IRON_INGOT]}]}",
                 "upgrades: {enabled: true, steps: [{rows: 3}]}",
                 "upgrades: {enabled: true, steps: [{rows: 5}, {rows: 4}]}",
                 "upgrades: {enabled: true, steps: [{rows: 7}]}",

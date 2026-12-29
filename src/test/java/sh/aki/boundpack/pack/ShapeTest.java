@@ -44,4 +44,14 @@ class ShapeTest {
         assertEquals(new Shape(1, 1), Shape.of(0, 0));
         assertEquals(new Shape(5, 10), Shape.of(9, 99));
     }
+
+    @Test
+    void legacyPurchasesSurviveStepInsertionAndRemoval(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        var file = dir.resolve("steps.txt");
+        assertEquals(List.of(4, 6), Upgrades.migration(file, List.of(4, 6)));
+        assertEquals(6, Upgrades.migration(file, List.of(4, 5, 6)).get(1));
+        assertEquals(6, Upgrades.migration(file, List.of(5)).get(1));
+        assertEquals(5, Shape.of(6, 2).rows());
+    }
 }

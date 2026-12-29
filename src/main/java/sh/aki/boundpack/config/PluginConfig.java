@@ -126,25 +126,36 @@ public record PluginConfig(String language, Backpack backpack, Item item, Recipe
         boolean enabled = c.getBoolean("upgrades.enabled", false);
         List<Step> steps = new ArrayList<>();
         int previous = baseRows;
-        for (Map<?, ?> raw : c.getMapList("upgrades.steps")) {
+        var configured = c.getMapList("upgrades.steps");
+        if (c.contains("upgrades.steps") && (!c.isList("upgrades.steps")
+                || c.getList("upgrades.steps", List.of()).size() != configured.size())) {
+            warnings.add("upgrades.steps must be a list of steps");
+            return new Upgrades(false, List.of());
+        }
+        for (Map<?, ?> raw : configured) {
             Object rowsValue = raw.get("rows");
-            int rows = rowsValue instanceof Number n ? n.intValue() : -1;
-            int levels = raw.get("levels") instanceof Number n ? n.intValue() : 0;
-            if (rows <= previous || rows > 6 || levels < 0) {
+            int rows = rowsValue instanceof Integer n ? n : -1;
+            int levels = raw.get("levels") instanceof Integer n ? n : raw.containsKey("levels") ? -1 : 0;
+            if (levels < 0 || raw.containsKey("items") && !(raw.get("items") instanceof List<?>)) {
+                warnings.add("upgrades.steps: levels must be a non-negative integer and items a list: " + raw);
+                return new Upgrades(false, List.of());
+            }
+            if (rows <= previous || rows > 6) {
                 warnings.add("upgrades.steps: each step needs more rows than the last (up to 6), got " + raw);
                 return new Upgrades(false, List.of());
             }
             Map<String, Integer> items = new LinkedHashMap<>();
             if (raw.get("items") instanceof List<?> list) {
                 for (Object o : list) {
-                    String[] parts = String.valueOf(o).trim().toUpperCase(Locale.ROOT).split(":");
+                    String[] parts = String.valueOf(o).trim().toUpperCase(Locale.ROOT).split(":", -1);
                     int amount;
                     try {
                         amount = parts.length == 2 ? Integer.parseInt(parts[1]) : 1;
                     } catch (NumberFormatException e) {
                         amount = -1;
                     }
-                    if (parts.length > 2 || amount < 1 || !validItem.test(parts[0])) {
+                    if (parts.length > 2 || parts[0].isBlank() || amount < 1 || !validItem.test(parts[0])
+                            || amount > Integer.MAX_VALUE - items.getOrDefault(parts[0], 0)) {
                         warnings.add("upgrades.steps: invalid item " + o + " (use MATERIAL:amount)");
                         return new Upgrades(false, List.of());
                     }
