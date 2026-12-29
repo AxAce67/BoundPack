@@ -1,26 +1,36 @@
-Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
+When your inventory fills up halfway through a mining trip, type `/bp` to open your backpack. Move items in and out just as you would with a chest.
 
-![Inside the backpack](../images/backpack.webp)
+## Using your backpack
 
-## How it works
+### Move items between pages
 
-### Open it
+![Moving diamonds and ingots from the first page to the second via the hotbar](../images/transfer.gif)
+
+Backpacks start with one page. When an admin adds more, arrows appear at the bottom. To move a stack of diamonds, put it in your inventory, turn the page and place it in an empty slot.
+
+### Open with an item
 
 ![The backpack item](../images/item.webp)
 
-Type `/bp` or right-click the backpack item. It works without the item too.
+Right-click the backpack item to open the same storage as `/bp`. If you lose the item, you can still use the command.
 
-### Make it larger
+### Add a fifth row
 
-![A backpack with 3 pages of 5 rows](../images/pages.webp)
+![The upgrade costs 20 levels and 16 gold ingots on this server](../images/upgrade.gif)
 
-3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player.
+Backpacks start with three rows and paid upgrades are off by default. When enabled, `/bp upgrade` shows the next size and price. Here `/bp upgrade confirm` spends 20 levels and 16 gold ingots.
 
 ### Find an item
 
 ![Results of a search for diamonds](../images/find.webp)
 
 `/bp find diamond` shows how many there are and on which pages. Click a page number to open that page.
+
+### Pick up diamonds with a full inventory
+
+![Five diamonds join a stack of 23 while every inventory slot is full](../images/auto.gif)
+
+With `/bp pickup on`, five diamonds go into the backpack when the inventory is full. Run `/bp find diamond` to see the stack grow from 23 to 28. Turn it off with `/bp pickup off`.
 
 ## Features
 
@@ -56,7 +66,7 @@ Type `/bp` or right-click the backpack item. It works without the item too.
 2. To open it from an item as well, craft one: a chest in the middle, string above it, and leather in the other 7 slots. Admins can also hand it out with `/bp give <player>`.
 3. Change the size and other settings in `plugins/BoundPack/config.yml`, then run `/bp reload`.
 
-The contents belong to the player, not to the item. Losing the backpack item does not lose them, and copying it does not copy them.
+Storage belongs to the player. If the backpack item goes missing, open the same storage with `/bp`. Copies of the item all open that same backpack.
 
 ## Commands
 

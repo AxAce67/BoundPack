@@ -15,13 +15,13 @@ Adds a backpack for carrying more items (Minecraft plugin, Paper / Purpur)
 
 Download: [CraftShelf](https://shelf.aki.sh/en/p/boundpack) · [GitHub Releases](https://github.com/AxAce67/BoundPack/releases)
 
-Every player gets a backpack of their own. Type `/bp` or right-click the backpack item to open it. It works like a chest.
+When your inventory fills up halfway through a mining trip, type `/bp` to open your backpack. Move items in and out just as you would with a chest.
 
 <img src=".github/images/en/menu.jpg" width="100%" alt="A backpack">
 
 ## Features
 
-- 3 rows by default. It can grow to 6 rows, or to 10 pages of 5 rows, and permissions can set the size for each player
+- Backpacks start with three rows. Use permissions to give individual players up to six rows on one page or up to ten pages of five rows each
 - Players can also pay experience levels and items to make theirs larger (off by default)
 - The contents are saved in the same place as the inventory. After a crash both go back to the same moment, so items are not duplicated. No database needed
 - When the inventory is full, items you pick up can go into the backpack. Each player switches this with `/bp pickup`
@@ -36,7 +36,41 @@ Every player gets a backpack of their own. Type `/bp` or right-click the backpac
 2. To open it from an item as well, craft one: a chest in the middle, string above it, and leather in the other 7 slots. Admins can also hand it out with `/bp give <player>`.
 3. Change the size and other settings in `plugins/BoundPack/config.yml`, then run `/bp reload`.
 
-The contents belong to the player, not to the item. Losing the backpack item does not lose them, and copying it does not copy them.
+Storage belongs to the player. If the backpack item goes missing, open the same storage with `/bp`. Copies of the item all open that same backpack.
+
+### Move ore to another page
+
+If your pack has multiple pages, move the diamonds into your inventory, switch pages with the arrow, then put them back. If you know the page number, open it directly with a command like `/bp 2`.
+
+To find them later, hold another diamond, run `/bp find` and click a page number in the results.
+
+![Moving diamonds to the next page](docs/images/transfer.gif)
+
+### Pick up diamonds with a full inventory
+
+Run `/bp pickup on` and pick up five diamonds with a full inventory. Run `/bp find diamond` before and after to see the count in the backpack go from 23 to 28.
+
+Open `/bp` to see the five diamonds in the existing stack. Use `/bp pickup off` to stop sending pickups to the backpack.
+
+<details>
+<summary>Watch · Pick up diamonds with a full inventory</summary>
+
+![Five diamonds join a stack of 23 while every inventory slot is full](docs/images/auto.gif)
+
+</details>
+
+### Add a fifth row
+
+If your admin has enabled upgrades, `/bp upgrade` shows the next size and its cost. Here, `/bp upgrade confirm` spends 20 levels and 16 gold ingots to expand the backpack from four rows to five.
+
+Backpacks start with three rows and paid upgrades are off by default. This server has `upgrades.enabled` turned on. Reopen `/bp` to see the extra row.
+
+<details>
+<summary>Watch · Add a fifth row</summary>
+
+![The upgrade costs 20 levels and 16 gold ingots on this server](docs/images/upgrade.gif)
+
+</details>
 
 ## Commands and permissions
 
