@@ -23,7 +23,7 @@ body:
     attributes:
       label: "BoundPack のバージョン"
       description: "`/version BoundPack` で出ます。"
-      placeholder: "0.4.2"
+      placeholder: "0.4.3"
     validations:
       required: true
   - type: input
