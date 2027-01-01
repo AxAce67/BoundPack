@@ -79,6 +79,7 @@
 | `/bp` | `boundpack.use` | バックパックを開く |
 | `/bp <番号>` | `boundpack.use` | そのページを開く |
 | `/bp find <アイテム>` | `boundpack.use` | アイテムがどのページにあるか探す。名前を省くと、手に持っているものと同じ種類を探す |
+| `/bp recover` | `boundpack.use` | サイズ変更で隠れたスタックを空き枠へ移す。先にバックパックを閉じる。入りきらない分は元の枠に残る |
 | `/bp sort` | `boundpack.use` | 並べ替える |
 | `/bp sort auto [on\|off]` | `boundpack.use` | 開くたびに並べ替えるか（初期設定はオフ） |
 | `/bp pickup [on\|off]` | `boundpack.use` | 拾ったアイテムをバックパックへ入れるか（初期設定はオフ） |

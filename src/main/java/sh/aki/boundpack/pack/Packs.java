@@ -156,6 +156,33 @@ public final class Packs implements Listener {
         return true;
     }
 
+    public void recover(Player owner) {
+        if (owner.isDead()) return;
+        if (!worldAllowed(owner)) {
+            plugin.messages().send(owner, "error.world");
+            return;
+        }
+        long left = combatLeft(owner);
+        if (left > 0) {
+            plugin.messages().send(owner, "error.combat", left);
+            return;
+        }
+        if (sessions.containsKey(owner.getUniqueId())) {
+            plugin.messages().send(owner, "recover.close");
+            return;
+        }
+        try {
+            ItemStack[] all = store.load(owner);
+            Shape shape = shapeFor(owner);
+            int count = shape.recover(all, false);
+            int remaining = shape.recover(all, true);
+            if (remaining < count) store.save(owner, all);
+            plugin.messages().send(owner, "recover.done", count - remaining, remaining);
+        } catch (IllegalStateException e) {
+            plugin.messages().send(owner, "error.load-failed");
+        }
+    }
+
     /** Sorts all visible slots of a backpack, over every page: same items merged, then by type. */
     public boolean sort(Player owner) {
         try {
@@ -312,6 +339,8 @@ public final class Packs implements Listener {
                 return false;
             }
             Shape shape = shapeFor(owner);
+            int hidden = shape.recover(all, false);
+            if (hidden > 0 && viewer.equals(owner)) plugin.messages().send(owner, "recover.hidden", hidden);
             if (autoSort(owner)) {
                 PackContents.sort(all, shape); // stored when the screen closes, like everything else done in it
             }

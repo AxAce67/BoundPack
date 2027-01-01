@@ -45,6 +45,26 @@ public record Shape(int rows, int pages) {
         return slots;
     }
 
+    /** Whole stacks only. Leave both occupied destinations and any overflow untouched. */
+    int recover(Object[] all, boolean move) {
+        List<Integer> visible = storage();
+        boolean[] active = new boolean[all.length];
+        for (int index : visible) active[index] = true;
+        int remaining = 0;
+        int next = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (active[i] || all[i] == null) continue;
+            while (next < visible.size() && all[visible.get(next)] != null) next++;
+            if (!move || next == visible.size()) {
+                remaining++;
+                continue;
+            }
+            all[visible.get(next++)] = all[i];
+            all[i] = null;
+        }
+        return remaining;
+    }
+
     public boolean isButtonRow(int rawSlot) {
         return paged() && rawSlot >= pageSlots() && rawSlot < viewSize();
     }

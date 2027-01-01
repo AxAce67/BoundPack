@@ -79,6 +79,7 @@ Backpacks start with three rows and paid upgrades are off by default. This serve
 | `/bp` | `boundpack.use` | Open your backpack |
 | `/bp <number>` | `boundpack.use` | Open that page |
 | `/bp find <item>` | `boundpack.use` | Find the page an item is on. Without a name: the kind you hold in your hand |
+| `/bp recover` | `boundpack.use` | Close the backpack first. Move hidden stacks into empty slots after a size change. Excess stacks stay where they are. |
 | `/bp sort` | `boundpack.use` | Sort it |
 | `/bp sort auto [on\|off]` | `boundpack.use` | Whether it is sorted each time it is opened (off by default) |
 | `/bp pickup [on\|off]` | `boundpack.use` | Whether items you pick up go into the backpack (off by default) |

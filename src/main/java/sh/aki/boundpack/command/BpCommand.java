@@ -48,7 +48,7 @@ public final class BpCommand implements TabExecutor {
             openOwn(sender, Integer.parseInt(sub));
             return true;
         }
-        if (!List.of("", "help", "pickup", "upgrade", "sort", "find").contains(sub) && !sender.hasPermission(ADMIN)) {
+        if (!List.of("", "help", "pickup", "upgrade", "sort", "find", "recover").contains(sub) && !sender.hasPermission(ADMIN)) {
             m.send(sender, "error.no-permission");
             return true;
         }
@@ -59,6 +59,11 @@ public final class BpCommand implements TabExecutor {
             case "pickup" -> pickup(sender, args);
             case "upgrade" -> upgrade(sender, args);
             case "sort" -> sort(sender, args);
+            case "recover" -> {
+                if (!(sender instanceof Player p)) m.send(sender, "error.player-only");
+                else if (!p.hasPermission(USE)) m.send(p, "error.no-permission");
+                else plugin.packs().recover(p);
+            }
             case "give" -> give(sender, args);
             case "open" -> openOther(sender, args);
             case "reload" -> {
@@ -330,7 +335,7 @@ public final class BpCommand implements TabExecutor {
         List<String> options = new ArrayList<>();
         boolean admin = sender.hasPermission(ADMIN);
         if (args.length == 1) {
-            options.addAll(List.of("find", "pickup", "sort", "help"));
+            options.addAll(List.of("find", "pickup", "sort", "recover", "help"));
             if (plugin.settings().upgrades().enabled()) {
                 options.add("upgrade");
             }

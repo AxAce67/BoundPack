@@ -54,4 +54,21 @@ class ShapeTest {
         assertEquals(6, Upgrades.migration(file, List.of(5)).get(1));
         assertEquals(5, Shape.of(6, 2).rows());
     }
+
+    @Test
+    void recoveryDoesNotWriteOverOccupiedSlots() {
+        Shape shape = Shape.of(5, 2);
+        String[] items = new String[540];
+        for (int i : shape.storage()) items[i] = "occupied";
+        items[45] = "a";
+        items[53] = "b";
+        assertEquals(2, shape.recover(items, true));
+        items[54] = null;
+        assertEquals(2, shape.recover(items, false));
+        assertEquals(1, shape.recover(items, true));
+        assertEquals("a", items[54]);
+        assertEquals("b", items[53]);
+        assertEquals("occupied", items[55]);
+        assertEquals(1, shape.recover(items, true));
+    }
 }
