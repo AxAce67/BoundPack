@@ -278,11 +278,18 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
     cfg('combat-seconds: 0', 'combat-seconds: 4');
     cmd('bp reload'); await sleep(800);
     const fighter = await join('Admin');
-    const p = bot.entity.position;
-    cmd(`tp Admin ${p.x + 1} ${p.y} ${p.z}`); cmd('effect give Tester resistance 30 4'); await sleep(1500);
-    fighter.attack(bot.entity); await sleep(500);
+    // A melee packet can miss when the bots are still synchronizing after a teleport.
+    // Apply a player attack on the server and verify the hit before checking the lock.
+    log = '';
+    cmd('damage Tester 1 minecraft:player_attack by Admin');
+    await waitLog(/Applied 1(?:\.0+)? damage to Tester/, 3000);
+    const combatMessages = [];
+    const collectCombat = m => combatMessages.push(m);
+    bot.on('messagestr', collectCombat);
     w = await tryOpen();
-    check('cannot open right after a fight', !w);
+    bot.off('messagestr', collectCombat);
+    check('cannot open right after a fight', !w && combatMessages.some(m => m.includes('while fighting')),
+      combatMessages.join(' | '));
     if (w) { bot.closeWindow(w); await sleep(300); }
     await sleep(4500);
     w = await tryOpen();
