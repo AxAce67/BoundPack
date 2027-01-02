@@ -65,7 +65,7 @@ for V in "$@"; do
   cp "$PLUGIN_JAR" "$DIR/plugins/"
   echo "eula=true" >"$DIR/eula.txt"
   # Flat and without mobs: on natural land, hills, water and animals moved the bots and hid drops.
-  printf 'online-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\n' "${E2E_PORT:-25620}" \
+  printf 'server-ip=127.0.0.1\ndifficulty=peaceful\nonline-mode=false\nserver-port=%s\nview-distance=3\nsimulation-distance=3\nspawn-protection=0\nallow-flight=true\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\n' "${E2E_PORT:-25620}" \
     >"$DIR/server.properties"
   echo "[$V]"
   if node "$ROOT/scripts/e2e/e2e.js" "$DIR" "$JAVA" "$(bot_version "$V")" 2>/dev/null | grep -E '^(PASS|FAIL|ALL PASSED|[0-9]+ FAILED)' \

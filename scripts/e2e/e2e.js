@@ -12,12 +12,14 @@ let server, log = '';
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`); };
 
-function startServer() {
+async function startServer() {
   log = '';
   server = spawn(java, ['-Xms1G', '-Xmx1G', '-Duser.language=en', '-jar', 'paper.jar', 'nogui'], { cwd: dir });
   server.stdout.on('data', (d) => { log += d; });
   server.stderr.on('data', (d) => { log += d; });
-  return waitLog(/Done \(/, 240000);
+  await waitLog(/Done \(/, 240000);
+  // A forced restart can discard unsaved game rules. Set them before each login.
+  calm();
 }
 async function waitLog(re, timeout = 20000) {
   const end = Date.now() + timeout;
@@ -73,7 +75,7 @@ async function ask(c, re, wait = 800) { log = ''; cmd(c); await sleep(wait); ret
 
 (async () => {
   try {
-    await startServer(); calm();
+    await startServer();
     let bot = await join();
     cmd('op Tester'); cmd('clear Tester'); await sleep(500);
     cmd('give Tester diamond 5'); cmd('bp give Tester'); await sleep(1500);
